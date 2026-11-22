@@ -488,10 +488,17 @@ async function doUpload(data, transport, queueDone, runtimeTask) {
 
       // 5. 导航到发布页
       console.log("[xhs-chrome] 导航到发布页:", data.url);
-      await page.goto(data.url, {
-        waitUntil: "domcontentloaded",
-        timeout: 60000,
-      });
+      for (let i = 1; ; i++) {
+        try {
+          await page.goto(data.url, { waitUntil: "domcontentloaded", timeout: 60000 });
+          break;
+        } catch (e) {
+          // Chrome 刚启动时网络栈/代理还在切换，偶发 ERR_NETWORK_CHANGED，等一下重进
+          if (i >= 4 || !/ERR_NETWORK_CHANGED|ERR_INTERNET_DISCONNECTED|ERR_CONNECTION_RESET/.test(String(e && e.message))) throw e;
+          console.log(`[xhs-chrome] 打开发布页网络异常（${e.message.split(" at ")[0]}），3 秒后第 ${i + 1} 次`);
+          await new Promise((r) => setTimeout(r, 3000));
+        }
+      }
 
       // 6. 检测登录状态：如果被重定向到登录页，提示用户登录
       const LOGIN_WAIT_TIMEOUT = 5 * 60 * 1000;
@@ -587,6 +594,15 @@ async function doUpload(data, transport, queueDone, runtimeTask) {
         try {
           realBrowser.disconnect();
         } catch (_) {}
+        // CLI 模式无人值守：发完关掉 Chrome，避免占住 profile 影响下一次命令行发布
+        if (process.argv.includes("cli") && _lastXhsRealChromePid) {
+          try {
+            process.kill(_lastXhsRealChromePid);
+            console.log("[xhs-chrome] CLI 模式，发布结束已关闭 Chrome");
+          } catch (_) {}
+          _lastXhsRealChromePid = null;
+          _lastXhsRealChromeBrowser = null;
+        }
       }
     }
   };

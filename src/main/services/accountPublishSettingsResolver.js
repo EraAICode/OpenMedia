@@ -24,6 +24,7 @@ export function findAccountPublishSettings({ phone, pt, partition } = {}) {
     if (row) {
       return {
         defaultPublishToDraft: isDefaultPublishToDraftEnabled(row),
+        useRealBrowser: Boolean(row.useRealBrowser),
       };
     }
   } catch (e) {

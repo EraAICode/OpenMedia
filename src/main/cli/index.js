@@ -31,7 +31,7 @@ import { runSingleFilePublish } from "../services/publishVideo";
 import { changeData } from "../server/utils";
 import { createScheduledRecord } from "../services/scheduledPublish";
 import { CLI_PUBLISH_TIMEOUT_MS } from "../services/upLoad/uploadTimeouts.js";
-import { resolveAccountPublishMode } from "../services/accountPublishSettingsResolver.js";
+import { resolveAccountPublishMode, findAccountPublishSettings } from "../services/accountPublishSettingsResolver.js";
 import { resolveTaskPartition } from "../services/accountLookup.js";
 import { ensureAccountRecordsMigrated } from "../services/accountMigration.js";
 import { normalizeVideoMetadata } from "../../shared/videoMetadata.js";
@@ -367,12 +367,17 @@ async function runBatchDirPublish(v, cfg) {
         ...metadata.legacy,
         creativeStatement: cs,
         coverPath,
+        collection: v.collection || "",
       },
       url: cfg.upload,
       show: false,
       mmCliSuppressWindow: false,
       publishMode: effectivePublishMode.publishMode,
       publishToDraft: effectivePublishMode.publishToDraft,
+      // 账号设置了「使用真实浏览器」（小红书）时，CLI 也走本机 Chrome
+      useRealBrowser: Boolean(
+        (findAccountPublishSettings({ phone: derivePhoneForRecord(v), pt: v.platform, partition: v.partition }) || {}).useRealBrowser
+      ),
       publishOptions: v.publishOptions || {},
       closeWindowAfterPublish: true,
       useragent: cfg.useragent,

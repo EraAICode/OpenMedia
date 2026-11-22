@@ -206,6 +206,45 @@ async function selectXhsCreativeStatement(page, data) {
   }
 }
 
+async function setXhsCover(page, coverPath) {
+  // 「设置封面」卡片里的封面图：悬停后才出现「编辑封面」
+  const box = await page.evaluate(
+    "(function(){var e=document.querySelector('.cover-edit-stack');if(!e)return null;" +
+      "var c=e.parentElement;for(var i=0;i<4&&c;i++,c=c.parentElement){var r=c.getBoundingClientRect();if(r.width>80&&r.height>60){c.scrollIntoView({block:'center'});r=c.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};}}return null;})()"
+  );
+  if (!box) throw new Error("没找到封面区域");
+  await page.mouse.move(box.x, box.y);
+  await new Promise((r) => setTimeout(r, 800));
+  const entry = await page.evaluate(
+    "(function(){var e=[...document.querySelectorAll('.cover-edit-entry-text,.cover-edit-stack')].find(function(x){var r=x.getBoundingClientRect();return r.width>0;});if(!e)return null;var r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
+  );
+  if (!entry) throw new Error("没出现「编辑封面」");
+  await page.mouse.click(entry.x, entry.y);
+  const input = await page.waitForSelector("input[type=file][accept*='image']", { timeout: 20000 });
+  await new Promise((r) => setTimeout(r, 2000));
+  await input.uploadFile(coverPath);
+  await new Promise((r) => setTimeout(r, 6000));
+  // 窗口矮时「完成」在视口下方：先滚进视口再真实点击，直到弹窗关闭
+  const FIND_DONE =
+    "(function(){var b=[...document.querySelectorAll('button,div,span')].filter(function(x){var r=x.getBoundingClientRect();return r.width>0&&x.children.length<=1&&(x.textContent||'').trim()==='完成';});var e=b[b.length-1];if(!e)return null;e.scrollIntoView({block:'center'});var r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()";
+  const DIALOG_OPEN =
+    "(function(){return [...document.querySelectorAll('*')].some(function(x){return x.children.length===0&&(x.textContent||'').trim()==='设置封面'&&x.getBoundingClientRect().width>0&&getComputedStyle(x).fontSize&&x.closest('[class*=modal],[class*=dialog],[role=dialog]');});})()";
+  for (let i = 0; i < 4; i++) {
+    const done = await page.evaluate(FIND_DONE);
+    if (!done) throw new Error("封面弹窗没有「完成」");
+    await new Promise((r) => setTimeout(r, 500));
+    await page.mouse.click(done.x, done.y);
+    await new Promise((r) => setTimeout(r, 3000));
+    if (!(await page.evaluate(DIALOG_OPEN))) break;
+    if (i === 3) {
+      // 关不掉就点右上角 ×，避免挡住发布按钮
+      await page.keyboard.press("Escape");
+      throw new Error("封面弹窗点「完成」后未关闭");
+    }
+  }
+  console.log("[xhs] 已上传自定义封面");
+}
+
 async function closeCheckedXhsPkCoverSwitch(page) {
   const switchId = await page.evaluate(
     "(function(){" +
@@ -432,6 +471,16 @@ export default async function (page, data, window, event) {
       console.log("[xhs] 视频上传完成（重新上传按钮已出现）");
     } catch (_) {
       console.log("[xhs] 视频上传等待超时，继续走发布流程");
+    }
+
+    // 自定义封面：悬停封面 → 编辑封面 → 上传图片 → 完成（失败不阻断发布，但打日志）
+    const coverPath = data && data.data && data.data.coverPath;
+    if (coverPath) {
+      try {
+        await setXhsCover(page, coverPath);
+      } catch (e) {
+        console.warn("❌ 小红书封面设置失败:", e?.message || e);
+      }
     }
 
     // 新版发布按钮在 <xhs-publish-btn> 的 closed shadow root 里，

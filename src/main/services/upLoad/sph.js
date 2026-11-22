@@ -198,7 +198,7 @@ async function uploadSphCustomCover(page, coverPath) {
       for (const d of root.querySelectorAll(".weui-desktop-dialog")) {
         const t = (d.textContent || "").replace(/\s+/g, "");
         const r = d.getBoundingClientRect();
-        if (t.includes("编辑封面") && r.width > 0) return true;
+        if (/编辑封面|编辑个人主页卡片|个人主页卡片/.test(t) && r.width > 0) return true;
       }
       return false;
     },
@@ -214,7 +214,7 @@ async function uploadSphCustomCover(page, coverPath) {
     if (!root) return false;
     const dlg = [...root.querySelectorAll(".weui-desktop-dialog")].find(
       (d) =>
-        (d.textContent || "").includes("编辑封面") &&
+        /编辑封面|编辑个人主页卡片|个人主页卡片/.test(d.textContent || "") &&
         d.getBoundingClientRect().width > 0
     );
     if (!dlg) return false;
@@ -228,7 +228,8 @@ async function uploadSphCustomCover(page, coverPath) {
     }
     return false;
   });
-  if (!tabbed) throw new Error("视频号封面弹窗内未找到「上传封面」入口");
+  // 新版「编辑个人主页卡片」弹窗没有「上传封面」tab，底部「+」块直接带图片 input，找不到 tab 时继续
+  if (!tabbed) console.warn("[sph] 封面弹窗内无「上传封面」tab（新版弹窗），直接找图片 input");
   await page.waitForTimeout(1200);
 
   // 注入图片文件（探针实证：input 挂 .single-cover-uploader-wrap，隐藏可注入）
@@ -252,19 +253,19 @@ async function uploadSphCustomCover(page, coverPath) {
   // 等上传+裁剪视图落定（1080x1440 与 3:4 槽位同比，通常无强制裁剪步骤）
   await page.waitForTimeout(5000);
 
-  // 点「确定」（兜底再试「确认」）
-  const confirmed = await page.evaluate(() => {
+  // 点「确定」（兜底再试「确认」）；图片未处理完时点了不关，最多补点 4 次
+  const clickConfirm = () => page.evaluate(() => {
     const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
     const app = document.querySelector("wujie-app.wujie_iframe");
     const root = app && app.shadowRoot;
     if (!root) return { ok: false, reason: "no-shadow" };
     const dlg = [...root.querySelectorAll(".weui-desktop-dialog")].find(
       (d) =>
-        (d.textContent || "").includes("编辑封面") &&
+        /编辑封面|编辑个人主页卡片|个人主页卡片/.test(d.textContent || "") &&
         d.getBoundingClientRect().width > 0
     );
     if (!dlg) return { ok: false, reason: "no-dialog" };
-    for (const label of ["确定", "确认"]) {
+    for (const label of ["确定", "确认", "完成"]) {
       for (const b of dlg.querySelectorAll(
         "button,.weui-desktop-btn,[role='button']"
       )) {
@@ -277,11 +278,18 @@ async function uploadSphCustomCover(page, coverPath) {
     }
     return { ok: false, reason: "no-确定/确认" };
   });
+  const confirmed = await clickConfirm();
   if (!confirmed.ok) {
     throw new Error(`视频号封面弹窗确认失败: ${confirmed.reason}`);
   }
   console.log("[sph] 封面弹窗已点「" + confirmed.label + "」");
   await page.waitForTimeout(3500);
+  for (let i = 0; i < 4; i++) {
+    const again = await clickConfirm();
+    if (!again.ok) break; // 弹窗已关
+    console.log(`[sph] 封面弹窗仍开，补点「${again.label}」(${i + 1})`);
+    await page.waitForTimeout(3000);
+  }
 
   // 校验：弹窗已关 + 槽位 img src 相对设置前变化；微信 CDN 域名为强信号
   const after = await page.evaluate(() => {
@@ -291,18 +299,20 @@ async function uploadSphCustomCover(page, coverPath) {
     const img = root.querySelector(".cover-img-vertical");
     const dlg = [...root.querySelectorAll(".weui-desktop-dialog")].find(
       (d) =>
-        (d.textContent || "").includes("编辑封面") &&
+        /编辑封面|编辑个人主页卡片|个人主页卡片/.test(d.textContent || "") &&
         d.getBoundingClientRect().width > 0
     );
-    return { src: img ? img.src : "", dialogOpen: !!dlg };
+    const toast = /封面已更新/.test(root.textContent || "") || /封面已更新/.test(document.body.innerText || "");
+    return { src: img ? img.src : "", dialogOpen: !!dlg, toast };
   });
-  const changed = !!after.src && after.src !== srcBefore;
+  // 新版页面槽位类名变了时 src 为空：弹窗已关 + 「封面已更新」提示也视为成功
+  const changed = (!!after.src && after.src !== srcBefore) || (!after.dialogOpen && (after.toast || (!after.src && !srcBefore)));
   if (!changed) {
     throw new Error(
       `视频号封面设置后槽位图片未变化（src=${(after.src || "").slice(0, 120)}, 弹窗仍开=${after.dialogOpen}）`
     );
   }
-  const cdn = /qpic|weixin|wechat|wx\.qq|qq\.com/.test(after.src);
+  const cdn = /qpic|weixin|wechat|wx\.qq|qq\.com/.test(after.src || "");
   console.log(
     `[sph] 自定义封面已设置并校验通过（src变化=true, CDN=${cdn}, 弹窗已关=${!after.dialogOpen}）: ${after.src.slice(0, 120)}`
   );
@@ -311,6 +321,88 @@ async function uploadSphCustomCover(page, coverPath) {
     await page.keyboard.press("Escape").catch(() => {});
     await page.waitForTimeout(1000);
   }
+}
+
+/**
+ * 视频号合集（2026-11 页面实测）：wujie 影子树内 .post-album-wrap →
+ * 点 .post-album-display 展开 → .option-item .name 文本匹配 → 点击 →
+ * 校验 .post-album-display .display-text 变为合集名。
+ */
+async function selectSphCollection(page, name) {
+  const want = String(name).replace(/\s+/g, "");
+  const step = (action) =>
+    page.evaluate(
+      (act, w) => {
+        const norm = (t) => String(t || "").replace(/\s+/g, "");
+        const root = document.querySelector("wujie-app.wujie_iframe")?.shadowRoot;
+        if (!root) return { ok: false, reason: "no-shadow" };
+        const wrap = root.querySelector(".post-album-wrap");
+        if (!wrap) return { ok: false, reason: "no-album-wrap" };
+        const shown = norm((wrap.querySelector(".display-text") || wrap.querySelector(".post-album-display"))?.textContent);
+        const disp = norm(wrap.querySelector(".post-album-display")?.textContent);
+        if (act === "read") return { ok: shown === w || (disp.includes(w) && !/选择合集/.test(disp)), shown: shown || disp };
+        if (act === "open") {
+          const d = wrap.querySelector(".post-album-display") || wrap;
+          d.scrollIntoView({ block: "center" });
+          const r = d.getBoundingClientRect();
+          return { ok: true, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        }
+        const names = [];
+        for (const it of wrap.querySelectorAll(".option-item")) {
+          const n = norm(it.querySelector(".name")?.textContent);
+          names.push(n);
+          if (n === w) {
+            const t = it.querySelector(".name") || it.querySelector(".item") || it;
+            if (act === "domclick") {
+              // 鼠标坐标点击偶尔不生效（2026-11-19 第7集连续3次），直接派发点击事件兜底
+              for (const el of [it, t]) {
+                for (const type of ["mousedown", "mouseup", "click"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, composed: true }));
+              }
+              return { ok: true };
+            }
+            t.scrollIntoView({ block: "center" });
+            const r = t.getBoundingClientRect();
+            return { ok: true, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+          }
+        }
+        return { ok: false, reason: "not-found", names };
+      },
+      action,
+      want
+    );
+
+  if ((await step("read")).ok) return;
+  let chk = { ok: false, shown: "" };
+  for (let attempt = 1; attempt <= 3 && !chk.ok; attempt++) {
+    // 下拉偶尔点开即收起：最多重试 3 轮（开 → 选 → 校验）
+    const op = await step("open");
+    if (op.ok) { await page.waitForTimeout(400); await page.mouse.click(op.x, op.y); }
+    let res = { ok: false, reason: "list-not-loaded" };
+    for (let i = 0; i < 20 && !res.ok; i++) {
+      await page.waitForTimeout(500);
+      res = await step("pick");
+    }
+    if (!res.ok) {
+      if (attempt === 3) throw new Error(`视频号合集「${name}」未选上（${res.reason}${res.names ? "，现有: " + res.names.join("/") : ""}）`);
+      continue;
+    }
+    await page.mouse.click(res.x, res.y);
+    for (let i = 0; i < 6 && !chk.ok; i++) {
+      await page.waitForTimeout(500);
+      chk = await step("read");
+    }
+    if (!chk.ok) {
+      const dc = await step("domclick");
+      if (dc.ok) console.log("[sph] 鼠标没选上合集，改用页面内点击");
+      for (let i = 0; i < 6 && !chk.ok; i++) {
+        await page.waitForTimeout(500);
+        chk = await step("read");
+      }
+    }
+    if (!chk.ok) console.log(`[sph] 合集第${attempt}次未选上，显示「${chk.shown}」，重试`);
+  }
+  if (!chk.ok) throw new Error(`视频号合集选择后显示为「${chk.shown}」，不是「${name}」`);
+  console.log(`[sph] 已选择合集: ${name}`);
 }
 
 /**
@@ -481,9 +573,26 @@ export default async function (page, data, window, event, onFinish) {
   try {
     const sel = 'wujie-app.wujie_iframe >>> input[type="file"]';
 
-    const uploadInput = await page.waitForSelector(sel, {
-      timeout: WAIT_SELECTOR_APPEAR_MS,
-    });
+    // `>>>` 穿透在隐藏窗口里时灵时不灵（页面已渲染却 5 分钟找不到）；
+    // 先直接进 wujie 影子树找视频 input（每秒一次、最多 60s），找不到再退回原写法
+    let uploadInput = null;
+    for (let i = 0; i < 60 && !uploadInput; i++) {
+      const h = await page
+        .evaluateHandle(() => {
+          const root = document.querySelector("wujie-app.wujie_iframe")?.shadowRoot;
+          if (!root) return null;
+          const ins = [...root.querySelectorAll('input[type="file"]')];
+          return ins.find((x) => /video/.test(x.accept || "")) || ins[0] || null;
+        })
+        .catch(() => null);
+      uploadInput = h && h.asElement ? h.asElement() : null;
+      if (!uploadInput) await page.waitForTimeout(1000);
+    }
+    if (uploadInput) console.log("[sph] 已在 wujie 影子树内找到视频上传 input");
+    else
+      uploadInput = await page.waitForSelector(sel, {
+        timeout: WAIT_SELECTOR_APPEAR_MS,
+      });
     if (!uploadInput) throw new Error("上传 input 不存在");
     await uploadInput.uploadFile(path.resolve(data.filePath));
     await uploadInput.evaluate((el) => {
@@ -633,6 +742,12 @@ export default async function (page, data, window, event, onFinish) {
     const coverPath = data.data && data.data.coverPath;
     if (coverPath) {
       await uploadSphCustomCover(page, coverPath);
+    }
+
+    // 合集：按名称选择（合集需事先在视频号后台建好）；选不上抛错中止，避免作品落到合集外
+    const collection = data.data && data.data.collection;
+    if (collection) {
+      await selectSphCollection(page, collection);
     }
 
     // 所有表单项（包括商品）完成后，草稿和发布只能二选一执行。

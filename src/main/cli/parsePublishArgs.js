@@ -35,6 +35,7 @@ export function parsePublishArgs(subArgv) {
     title: null,
     description: "",
     shortTitle: "",
+    collection: "",
     bookName: null,
     bt2: null,
     bq: "",
@@ -68,6 +69,9 @@ export function parsePublishArgs(subArgv) {
       out.description = args[++i] || "";
     } else if (a === "--short-title") {
       out.shortTitle = args[++i] || "";
+    } else if (a === "--collection" || a === "--mix") {
+      // 合集名称（快手 / 视频号 / 头条按名称在发布页选择；合集需事先在平台建好）
+      out.collection = String(args[++i] || "").trim();
     } else if (a === "--name" || a === "--book-name") {
       out.bookName = args[++i];
     } else if (a === "--bt2") {
@@ -665,6 +669,7 @@ export function publishHelpText() {
       --partition <p>   完整 session partition，如 persist:13800138000抖音
   -t, --title <text>    视频标题（必填）→ data.title
       --description <text> 视频简介或正文 → data.description
+      --collection <名称> 合集名称（快手/视频号/头条），需先在平台建好同名合集
       --short-title <text> 视频号短标题 → data.shortTitle，建议 6～16 字
       --name <n>        名称 / 任务记录名 → bookName；默认与视频文件名（无扩展名）一致
       --book-name <n>   同 --name

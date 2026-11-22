@@ -14,6 +14,7 @@ import {
   pollPageUntil,
 } from "./uploadTimeouts.js";
 import ttPublishMode from "./ttPublishMode.js";
+import { selectCollectionByText } from "./collectionPicker.js";
 
 // 头条「视频来源」勾选项支持的声明文案，未匹配则跳过不勾。
 const TT_SUPPORTED_STATEMENT_LABELS = new Set([
@@ -336,12 +337,67 @@ async function clickToutiaoFooterAction(page, { draft }) {
   if (!clicked || !clicked.ok) throw new Error(`未找到${label}`);
 }
 
-async function setToutiaoCover(page, hasTagSelector, setPublishStage) {
+async function setToutiaoCover(page, hasTagSelector, setPublishStage, coverPath) {
   const coverMode = getToutiaoCoverMode({ hasTagSelector });
   const coverItemSelector = getToutiaoCoverItemSelector();
   // 新版头条不再让用户从系统封面里挑一张，弹窗一打开就能直接「下一步」。
   // 给候选图一个短超时，找到就挑第一张兼容老版；找不到直接跳过进入下一步。
   let coverItems = [];
+  if (coverPath) {
+    // 自定义封面：切到「本地上传」→ 送图，之后沿用下一步/裁剪/确定流程
+    await page.evaluate(() => {
+      const c = document.querySelector(".Dialog-container") || document;
+      const t = [...c.querySelectorAll("*")].find((e) => e.children.length === 0 && /^(本地上传|上传封面|上传图片)$/.test((e.textContent || "").trim()));
+      if (t) t.click();
+    });
+    await page.waitForTimeout(1500);
+    let input = null;
+    for (let i = 0; i < 20 && !input; i++) {
+      input = await page.$('.Dialog-container input[type="file"]');
+      if (!input) await page.waitForTimeout(500);
+    }
+    if (!input) throw new Error("头条封面弹窗里没找到上传 input");
+    await input.uploadFile(path.resolve(coverPath));
+    console.log("[tt] 已上传自定义封面:", coverPath);
+    await page.waitForTimeout(3000);
+    // 头条封面上传偶尔要几十秒，按钮显示「上传中」时点确定无效：最多等 90 秒
+    for (let i = 0; i < 45; i++) {
+      const busy = await page.evaluate(() => [...document.querySelectorAll(".Dialog-container")].some((d) => d.getBoundingClientRect().width > 0 && /上传中/.test(d.innerText || "")));
+      if (!busy) break;
+      if (i % 10 === 0) console.log("[tt] 封面仍在上传中，继续等待");
+      await page.waitForTimeout(2000);
+    }
+    // 新版：上传后进入「封面编辑」→ 点确定 →「完成后无法继续编辑」再点确定；16:9 图无需裁剪
+    const clickDlg = (re) => page.evaluate((r) => {
+      const rx = new RegExp(r);
+      const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
+      const ds = [...document.querySelectorAll(".Dialog-container")].filter(vis);
+      for (const d of ds.reverse()) {
+        const b = [...d.querySelectorAll("button,.m-button,[role=button],div,span")].find((x) => vis(x) && x.children.length <= 1 && rx.test((x.textContent || "").trim()));
+        if (b) { b.click(); return true; }
+      }
+      return false;
+    }, re.source);
+    await clickDlg(/^完成裁剪$/); await page.waitForTimeout(1500);
+    if (!(await clickDlg(/^确定$/))) throw new Error("头条封面编辑没找到「确定」");
+    // 点「确定」后头条才把封面传到服务器，按钮显示「上传中」，可能要几十秒；
+    // 一直等到弹窗关闭（最多 150 秒），期间出现新的「确定」（如「完成后无法继续编辑」）就再点
+    for (let i = 0; i < 75; i++) {
+      await page.waitForTimeout(2000);
+      const st = await page.evaluate(() => {
+        const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
+        const ds = [...document.querySelectorAll(".Dialog-container")].filter(vis);
+        return { open: ds.length, busy: ds.some((d) => /上传中/.test(d.innerText || "")) };
+      });
+      if (!st.open) break;
+      if (st.busy) { if (i % 10 === 0) console.log("[tt] 封面仍在上传中，继续等待"); continue; }
+      await clickDlg(/^确定$/);
+    }
+    const still = await page.evaluate(() => [...document.querySelectorAll(".Dialog-container")].some((d) => d.getBoundingClientRect().width > 0));
+    if (still) throw new Error("头条封面弹窗未关闭");
+    console.log("[tt] 自定义封面已确定");
+    return;
+  } else
   try {
     await page.waitForSelector(coverItemSelector, {
       visible: true,
@@ -742,7 +798,7 @@ export default async function (page, data, window, event) {
     publishStage = "调整封面";
     await setToutiaoCover(page, hasTagSelector, (stage) => {
       publishStage = stage;
-    });
+    }, data.data && data.data.coverPath);
     await page.waitForTimeout(1000);
 
     publishStage = "等待发布按钮";
@@ -753,6 +809,10 @@ export default async function (page, data, window, event) {
     await page.waitForTimeout(3000);
 
     console.log("[tt] 封面设置已完成，跳过“重新上传”按钮等待，直接进入提交");
+    if (data.data && data.data.collection) {
+      publishStage = "选择合集";
+      await selectCollectionByText(page, data.data.collection, "tt");
+    }
     const shouldSaveDraft = shouldSaveToutiaoDraft({
       requestedDraft: isDraftMode,
       hasTagSelector,
@@ -767,6 +827,31 @@ export default async function (page, data, window, event) {
       // 发布
       publishStage = "点击发布";
       await clickToutiaoFooterAction(page, { draft: false });
+      // 点发布后可能弹二次确认；且旧逻辑会把视频上传的「上传成功」提示误判为发布成功。
+      // 这里轮询：页面离开发布页 / 出现发布成功 → 通过；有确认弹窗就点；20 秒仍在原页则报错。
+      publishStage = "确认发布结果";
+      let left = false;
+      for (let i = 0; i < 40 && !left; i++) {
+        await page.waitForTimeout(500);
+        const st = await page.evaluate(() => {
+          const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+          const dlgs = [...document.querySelectorAll("[class*=modal],[class*=Dialog],[class*=dialog],[role=dialog]")].filter(vis);
+          let clicked = "";
+          for (const d of dlgs) {
+            const b = [...d.querySelectorAll("button,.m-button,[role=button]")].find((x) => vis(x) && /^(确定|确认|确认发布|发布|继续发布|仍要发布)$/.test((x.textContent || "").trim()));
+            if (b) { clicked = b.textContent.trim(); b.click(); break; }
+          }
+          return {
+            url: location.href,
+            ok: /发布成功|已发布|审核中/.test(document.body.innerText),
+            dlg: dlgs.map((d) => (d.innerText || "").replace(/\s+/g, " ").slice(0, 80)).join(" | "),
+            clicked,
+          };
+        });
+        if (st.clicked) console.log(`[tt] 发布后弹窗已点「${st.clicked}」: ${st.dlg}`);
+        if (st.url !== urlBefore || st.ok) left = true;
+        else if (i === 39) throw new Error(`点发布后20秒仍停在发布页（弹窗: ${st.dlg || "无"}）`);
+      }
     }
     console.log(
       shouldSaveDraft ? "✅ 头条号视频已保存草稿" : "✅ 头条号视频上传成功"

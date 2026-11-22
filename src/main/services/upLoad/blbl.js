@@ -43,7 +43,7 @@ export function findBlblCoverEntry(root = document) {
  * 点击「封面设置」→ 弹窗中滑块往左滑 10px → 点击「完成」。
  * 任何步骤失败均跳过，不阻断发布。
  */
-async function handleBlblCover(page) {
+async function handleBlblCover(page, coverPath) {
   try {
     // 1. 等待并点击新版封面设置入口
     const deadline = Date.now() + WAIT_SELECTOR_APPEAR_MS;
@@ -70,6 +70,28 @@ async function handleBlblCover(page) {
     });
     await page.waitForTimeout(1000); // 等待弹窗内组件渲染
 
+    if (coverPath) {
+      // 自定义封面：切到「上传封面」tab → 往弹窗里的 file input 送图
+      const dlgText = await page.evaluate(() => (document.querySelector(".cover-editor")?.innerText || "").replace(/\s+/g, " ").slice(0, 200));
+      console.log("[blbl] 封面弹窗:", dlgText);
+      await page.evaluate(() => {
+        const c = document.querySelector(".cover-editor") || document;
+        const t = [...c.querySelectorAll("*")].find((e) => e.children.length === 0 && /^(上传封面|本地上传|上传图片)$/.test((e.textContent || "").trim()));
+        if (t) t.click();
+      });
+      await page.waitForTimeout(1000);
+      let input = null;
+      for (let i = 0; i < 20 && !input; i++) {
+        input = await page.$('.cover-editor input[type="file"]');
+        if (!input) await page.waitForTimeout(500);
+      }
+      if (!input) throw new Error("哔哩哔哩封面弹窗里没找到上传 input");
+      await input.uploadFile(path.resolve(coverPath));
+      console.log("[blbl] 已上传自定义封面:", coverPath);
+      await page.waitForTimeout(4000);
+      const prev = await page.evaluate(() => [...document.querySelectorAll(".cover-editor img")].map((i) => (i.src || "").slice(0, 60)).join(" | "));
+      console.log("[blbl] 封面弹窗内图片:", prev);
+    } else {
     // 3. 滑块往左滑 10px
     const handle = await page.waitForSelector(".vue-slider-dot-handle", {
       visible: true,
@@ -86,6 +108,7 @@ async function handleBlblCover(page) {
       console.log("[blbl] 滑块已往左滑 10px");
     }
 
+    }
     await page.waitForTimeout(500);
 
     // 4. 点击「完成」按钮
@@ -101,7 +124,22 @@ async function handleBlblCover(page) {
       return false;
     });
     if (submitClicked) {
-      console.log("[blbl] 封面设置完成");
+      // 改了 4:3 后会弹「个人空间封面未修改」→ 确认同步 → 再点完成
+      await page.waitForTimeout(2000);
+      const synced = await page.evaluate(() => {
+        const b = [...document.querySelectorAll("button,.button,span,div")].find((x) => x.children.length === 0 && (x.textContent || "").trim() === "确认同步" && x.getBoundingClientRect().width > 0);
+        if (b) { b.click(); return true; }
+        return false;
+      });
+      if (synced) {
+        await page.waitForTimeout(2000);
+        await page.evaluate(() => {
+          const c = document.querySelector(".cover-editor");
+          if (!c || c.getBoundingClientRect().width === 0) return;
+          for (const btn of c.querySelectorAll(".button.submit")) if ((btn.textContent || "").includes("完成")) { btn.click(); break; }
+        });
+      }
+      console.log("[blbl] 封面设置完成", synced ? "（已确认同步16:9）" : "");
     } else {
       console.warn("[blbl] 未找到封面完成按钮，跳过");
     }
@@ -133,10 +171,16 @@ async function selectBlblCreativeStatement(page, data) {
     return;
   }
   await trigger.click({ delay: 200 });
-  await page.waitForSelector(".statement-content .bcc-select-list-wrap", {
-    visible: true,
-    timeout: WAIT_SELECTOR_APPEAR_MS,
-  });
+  // 隐藏窗口（CLI）里下拉列表常常不展开（display:none 不变），原先在这里死等 5 分钟。
+  // 现在只短等；没展开也继续——选项一直在 DOM 里，下面直接 click() 照样能触发 Vue 的选择。
+  await page
+    .waitForSelector(".statement-content .bcc-select-list-wrap", {
+      visible: true,
+      timeout: 5000,
+    })
+    .catch(() =>
+      console.warn("[blbl] 创作声明下拉未展开（隐藏窗口常见），直接点选项")
+    );
 
   const picked = await page.evaluate(
     (text, isAuthOption) => {
@@ -169,6 +213,10 @@ async function selectBlblCreativeStatement(page, data) {
     console.warn(`未找到哔哩哔哩创作声明选项: ${label}`);
   }
   await page.waitForTimeout(300);
+  const chosen = await page
+    .$eval(".statement-content .bcc-select-input-wrap input", (el) => el.value)
+    .catch(() => "");
+  console.log(`[blbl] 创作声明当前值: ${chosen || "(空)"}`);
 }
 
 export default async function (page, data, window, event) {
@@ -271,7 +319,7 @@ export default async function (page, data, window, event) {
     console.warn("哔哩哔哩视频上传未完成，跳过后续步骤:", e?.message || e);
   }
 
-  await handleBlblCover(page);
+  await handleBlblCover(page, data.data && data.data.coverPath);
 
   try {
     await page.waitForTimeout(500);

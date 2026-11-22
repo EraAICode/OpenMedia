@@ -1,6 +1,7 @@
 import path from "path";
 import fs from "fs";
 import { normalizeCoverForUpload } from "../coverCompat.js";
+import { selectCollectionByText } from "./collectionPicker.js";
 import {
   readPageUrl,
   replyPublishFailure,
@@ -186,18 +187,22 @@ async function uploadKsCustomCover(page, coverPath) {
     return false;
   });
   if (!tabbed) throw new Error("快手封面弹窗内未找到「上传封面」tab");
-  await page.waitForTimeout(1200);
 
-  const inputHandle = await page.evaluateHandle(() => {
-    const m = document.querySelector(".ant-modal");
-    if (!m) return null;
-    return (
-      m.querySelector('input[type="file"]') ||
-      m.querySelector('[class*="cropper-upload"] input') ||
-      null
-    );
-  });
-  const inputEl = inputHandle.asElement();
+  // 「上传封面」tab 内容是懒渲染的，固定等 1.2s 时有时还没出来；最多轮询 15s
+  let inputEl = null;
+  for (let i = 0; i < 30 && !inputEl; i++) {
+    await page.waitForTimeout(500);
+    const inputHandle = await page.evaluateHandle(() => {
+      const m = document.querySelector(".ant-modal");
+      if (!m) return null;
+      return (
+        m.querySelector('input[type="file"]') ||
+        m.querySelector('[class*="cropper-upload"] input') ||
+        null
+      );
+    });
+    inputEl = inputHandle.asElement();
+  }
   if (!inputEl) throw new Error("快手封面弹窗内未找到图片 file input");
   await inputEl.uploadFile(path.resolve(coverPath));
   console.log("[ks] 封面文件已注入上传区:", coverPath);
@@ -257,14 +262,29 @@ async function uploadKsCustomCover(page, coverPath) {
     return false;
   });
   if (!confirmed) throw new Error("快手封面弹窗内未找到「确认」按钮");
-  await page.waitForTimeout(3500);
 
-  // 校验：封面槽位 img src 相对设置前变化（原为 blob: 视频帧图）；快手 CDN 域名为强信号
-  const after = await page.evaluate(() => {
-    const img = document.querySelector('[class*="_default-cover"] img');
-    return img ? img.src : "";
-  });
-  const changed = !!after && after !== slotSrcBefore;
+  // 校验：封面槽位 img src 相对设置前变化（原为 blob: 视频帧图）；快手 CDN 域名为强信号。
+  // 槽位图刷新可能慢于「封面应用成功」提示，固定等 3.5s 会误判；改为最多轮询 15s，
+  // 期间出现「封面应用成功」提示也视为成功。
+  let after = "";
+  let toastOk = false;
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(500);
+    const st = await page.evaluate(() => {
+      const img = document.querySelector('[class*="_default-cover"] img');
+      return {
+        src: img ? img.src : "",
+        toast: (document.body.innerText || "").includes("封面应用成功"),
+      };
+    });
+    after = st.src;
+    toastOk = toastOk || st.toast;
+    if (after && after !== slotSrcBefore) break;
+  }
+  const changed = (!!after && after !== slotSrcBefore) || toastOk;
+  if (toastOk && after === slotSrcBefore) {
+    console.log("[ks] 槽位图未刷新，但已出现「封面应用成功」提示，按成功处理");
+  }
   if (!changed) {
     throw new Error(
       `快手封面设置后槽位图片未变化（src=${(after || "").slice(0, 120)}）`
@@ -648,6 +668,11 @@ export default async function (page, data, window, event) {
     const coverPath = data.data && data.data.coverPath;
     if (coverPath) {
       await uploadKsCustomCover(page, coverPath);
+    }
+
+    // 合集：按名称选择（需事先在快手后台建好同名合集）；选不上抛错中止
+    if (data.data && data.data.collection) {
+      await selectCollectionByText(page, data.data.collection, "ks");
     }
 
     // 互动设置（字探禁下载红线）：noDownload=true → 取消勾选「允许下载此作品」并校验终态；

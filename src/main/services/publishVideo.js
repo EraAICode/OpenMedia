@@ -14,7 +14,7 @@ import {
   resolvePublishFile,
   guessFileNameFromUrl,
 } from "./resolvePublishFile";
-import { resolveAccountPublishMode } from "./accountPublishSettingsResolver.js";
+import { resolveAccountPublishMode, findAccountPublishSettings } from "./accountPublishSettingsResolver.js";
 import { resolveTaskPartition } from "./accountLookup.js";
 import { resolvePublishCompletion } from "../../shared/publishResult.js";
 import { normalizeVideoMetadata } from "../../shared/videoMetadata.js";
@@ -192,6 +192,7 @@ async function runSingleFilePublishInner(
       creativeStatement: normalizeCreativeStatement(v.creativeStatement || ""),
       coverPath,
       noDownload: v.noDownload === true,
+      collection: v.collection || "",
     },
     url: cfg.upload,
     show: v.show,
@@ -205,7 +206,8 @@ async function runSingleFilePublishInner(
     phone: derivePhoneForRecord(v),
     filePath: resolvedFile,
     pt: v.platform,
-    useRealBrowser: Boolean(v.useRealBrowser),
+    // 未显式传入时按账号设置（小红书「使用真实浏览器」）
+    useRealBrowser: Boolean(v.useRealBrowser) || Boolean((findAccountPublishSettings({ phone: derivePhoneForRecord(v), pt: v.platform, partition: v.partition }) || {}).useRealBrowser),
   };
 
   const taskId = taskPayload.taskId;

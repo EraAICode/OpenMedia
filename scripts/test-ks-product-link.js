@@ -157,6 +157,7 @@ async function main() {
   const imports = {
     "./ksProductLink.js": url(moduleSource),
     "../coverCompat.js": url(`export const normalizeCoverForUpload=async(p)=>p;`),
+    "./collectionPicker.js": url(`export const selectCollectionByText=async()=>({ok:true});`),
     "./publishOutcome.js": url(`
       export const readPageUrl=()=>"https://offline.invalid/publish";
       export async function replyPublishFailure(data){globalThis.__ksProductTest.push({kind:"failure",...data});}

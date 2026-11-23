@@ -62,6 +62,7 @@ export function defaultInstallLocations(): string[] {
   const home = os.homedir();
   if (process.platform === 'darwin') {
     return [
+      '/Applications/OpenMedia.app/Contents/MacOS/OpenMedia',
       '/Applications/matrixmedia.app/Contents/MacOS/matrixmedia',
       path.join(home, 'Applications/matrixmedia.app/Contents/MacOS/matrixmedia'),
     ];
@@ -72,7 +73,7 @@ export function defaultInstallLocations(): string[] {
       (p): p is string => Boolean(p)
     );
     // 当前安装目录由 executableName 决定为 matrixmedia；其余为历史版本目录，保留兼容探测
-    const dirs = ['matrixmedia', '矩媒', 'MatrixMedia', 'matrix-video'];
+    const dirs = ['OpenMedia', 'matrixmedia', '矩媒', 'MatrixMedia', 'matrix-video'];
     return [
       ...dirs.map(d => path.join(local, 'Programs', d, 'matrixmedia.exe')),
       ...pf.flatMap(p => dirs.map(d => path.join(p, d, 'matrixmedia.exe'))),

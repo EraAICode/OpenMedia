@@ -49,10 +49,10 @@ import { checkForUpdate, downloadLatestUpdate } from "./services/updateChecker";
 
 const cliMode = isCliMode(process.argv);
 
-// 确保 dev / cli / 打包后 userData 路径一致（都用 matrix-video）
+// 确保 dev / cli / 打包后 userData 路径一致（都用 OpenMedia，与官方矩媒 matrix-video 隔离）
 // 否则 persist: partition 的 cookie 会存在不同目录，登录状态不共享
-if (app.name !== "matrix-video") {
-  app.name = "matrix-video";
+if (app.name !== "OpenMedia") {
+  app.name = "OpenMedia";
 }
 // CLI 在 GUI 开着时可用独立的 userData 副本（由调用方复制 Partitions），避免两个进程同写一个 Cookie 库
 if (cliMode && process.env.MM_CLI_USER_DATA) {
@@ -61,7 +61,7 @@ if (cliMode && process.env.MM_CLI_USER_DATA) {
 installMainProcessLogFile(app);
 
 if (process.platform === "win32") {
-  app.setAppUserModelId("com.matrix.video");
+  app.setAppUserModelId("com.eraai.openmedia");
 }
 
 if (!cliMode) {
@@ -384,7 +384,7 @@ function onAppReady() {
     ]);
 
     tray.setContextMenu(contextMenu);
-    tray.setToolTip("矩媒");
+    tray.setToolTip("OpenMedia");
     tray.on("click", () => {
       win.isVisible() ? win.hide() : win.show();
     });

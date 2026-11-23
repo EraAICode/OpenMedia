@@ -18,7 +18,7 @@ const path = require("path");
 
 const USER_DATA = path.join(
   process.env.HOME || "",
-  "Library/Application Support/matrix-video"
+  "Library/Application Support/OpenMedia"
 );
 
 /* ---------------- 平台配置：落地页 + 页面内执行的取数脚本 ---------------- */

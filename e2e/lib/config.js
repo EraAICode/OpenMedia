@@ -11,6 +11,7 @@ const path = require("path");
 const { pathToFileURL } = require("url");
 
 const MAC_APP_CANDIDATES = [
+  "/Applications/OpenMedia.app/Contents/MacOS/OpenMedia",
   "/Applications/matrixmedia.app/Contents/MacOS/matrixmedia",
   path.join(os.homedir(), "Applications", "matrixmedia.app", "Contents", "MacOS", "matrixmedia"),
 ];

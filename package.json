@@ -121,10 +121,10 @@
         "url": "http://127.0.0.1"
       }
     ],
-    "productName": "矩媒",
-    "executableName": "matrixmedia",
-    "artifactName": "MatrixMedia-${version}-${os}-${arch}.${ext}",
-    "appId": "com.matrix.video",
+    "productName": "OpenMedia",
+    "executableName": "OpenMedia",
+    "artifactName": "OpenMedia-${version}-${os}-${arch}.${ext}",
+    "appId": "com.eraai.openmedia",
     "directories": {
       "output": "build",
       "buildResources": "lib/icons"

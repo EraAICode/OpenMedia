@@ -3,9 +3,9 @@
   <div class="window-title" v-if="!IsUseSysTitle && !IsWeb">
     <!-- 软件logo预留位置 -->
     <img
+      v-if="isNotMac"
       src="@/assets/icon.png"
-      style="width: 30px; height: 30px"
-      :style="{ marginLeft: !isNotMac ? 'auto' : '' }"
+      style="width: 18px; height: 18px; margin: 6px 0 0 12px"
     />
     <!-- 菜单栏位置 -->
     <div></div>
@@ -293,7 +293,8 @@ export default {
   -webkit-app-region: drag;
   position: fixed;
   top: 0;
-  background: linear-gradient(to right, #0c3c78, #fff);
+  // ChatGPT 风格：左侧与侧栏同为浅灰，右侧白色，不要渐变
+  background: linear-gradient(to right, #f9f9f9 260px, #ececec 260px, #ececec 261px, #ffffff 261px);
   z-index: 99999;
   .title {
     text-align: center;

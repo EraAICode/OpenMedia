@@ -1,23 +1,24 @@
 <template>
   <div class="navbar-header-fixed">
-    <div class="top-right">
-      <el-menu
-        class="main-nav flex1"
-        :default-active="activeIndex"
-        mode="horizontal"
-        @select="selectFn"
-      >
-        <el-menu-item index="/data-stats">账号数据</el-menu-item>
-        <el-menu-item index="/video-manager">视频管理</el-menu-item>
-        <el-menu-item :index="mediaMenuItemIndex">媒体平台管理</el-menu-item>
-        <el-menu-item index="/project-detail">项目详情</el-menu-item>
-      </el-menu>
-      <div class="account-actions">
-        <el-button type="primary" size="small" @click="showDialog = true">
-          添加媒体账号
-        </el-button>
-      </div>
+    <div class="om-brand">
+      <img src="@/assets/icon.png" class="om-brand-logo" alt="" />
+      <span class="om-brand-name">OpenMedia</span>
     </div>
+    <button class="om-new" type="button" @click="showDialog = true">
+      <svg viewBox="0 0 20 20" class="om-ico"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+      <span>添加媒体账号</span>
+    </button>
+    <nav class="om-nav">
+      <a
+        v-for="item in navItems"
+        :key="item.label"
+        :class="['om-nav-item', { 'is-active': isActive(item) }]"
+        @click="selectFn(item.index)"
+      >
+        <svg viewBox="0 0 20 20" class="om-ico" v-html="item.icon"></svg>
+        <span>{{ item.label }}</span>
+      </a>
+    </nav>
     <el-dialog
       :visible.sync="showDialog"
       title="添加媒体账号"
@@ -115,6 +116,15 @@ export default {
     };
   },
   computed: {
+    navItems() {
+      const ic = (d) => `<path d="${d}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+      return [
+        { label: "账号数据", index: "/data-stats", match: "/data-stats", icon: ic("M4 16V9M10 16V4M16 16v-5") },
+        { label: "视频管理", index: "/video-manager", match: "/video-manager", icon: ic("M3 5.5h10v9H3zM13 8.5l4-2.5v8l-4-2.5") },
+        { label: "媒体平台管理", index: this.mediaMenuItemIndex, match: "/accountManager", icon: ic("M3 4h6v6H3zM11 4h6v6h-6zM3 12h6v4H3zM11 12h6v4h-6z") },
+        { label: "项目详情", index: "/project-detail", match: "/project-detail", icon: ic("M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM10 9v4.5M10 6.5v.01") },
+      ];
+    },
     mediaMenuItemIndex() {
       return this.getAccoutIndex || MEDIA_MENU_NO_ACCOUNT;
     },
@@ -144,6 +154,9 @@ export default {
     },
   },
   methods: {
+    isActive(item) {
+      return (this.$route.path || "").startsWith(item.match);
+    },
     refreshGroupOptions() {
       try {
         const tree = JSON.parse(localStorage.getItem("accountTree") || "{}");
@@ -345,56 +358,71 @@ export default {
 @import "@/styles/variables.scss";
 
 .navbar-header-fixed {
-  transition: width 0.28s;
-  width: 100%;
+  flex-shrink: 0;
+  padding: 10px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.om-brand {
   display: flex;
   align-items: center;
-  z-index: 1002;
-  height: $shellHeaderHeight;
-  border-bottom: 1px solid $borderColor;
-  background-color: #ffffff;
+  gap: 8px;
+  padding: 6px 10px 12px;
+  .om-brand-logo {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+  .om-brand-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #0d0d0d;
+    letter-spacing: -0.01em;
+  }
+}
+
+.om-new,
+.om-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #0d0d0d;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: #ececec;
+  }
+}
+
+.om-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.om-nav-item.is-active {
+  background: #e8e8e8;
+  font-weight: 500;
+}
+
+.om-ico {
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
-
-  .top-right {
-    display: flex;
-    width: 100%;
-    height: 100%;
-    background-color: #ffffff;
-    justify-content: space-between;
-    align-items: center;
-    padding-right: 20px;
-  }
-
-  .main-nav {
-    border-bottom: none;
-    background-color: transparent;
-
-    ::v-deep .el-menu-item {
-      height: $shellHeaderHeight;
-      line-height: $shellHeaderHeight;
-      color: $menuText;
-      border-bottom: 2px solid transparent;
-      transition: color 0.2s, border-color 0.2s;
-
-      &:hover {
-        color: $primaryColor;
-        background-color: transparent;
-      }
-
-      &.is-active {
-        color: $primaryColor;
-        border-bottom-color: $primaryColor;
-        background-color: transparent;
-      }
-    }
-  }
-
-  .account-actions {
-    display: flex;
-    align-items: center;
-    margin-left: 16px;
-    flex-shrink: 0;
-  }
+  color: #5d5d5d;
 }
 
 .tips-content {

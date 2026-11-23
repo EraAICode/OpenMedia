@@ -126,7 +126,7 @@ export default {
 .stat-card {
   background: #ffffff;
   border: 1px solid $borderColor;
-  border-radius: 8px;
+  border-radius: 16px;
   padding: 10px 14px;
 }
 
@@ -156,7 +156,7 @@ export default {
 .chart-card {
   background: #ffffff;
   border: 1px solid $borderColor;
-  border-radius: 8px;
+  border-radius: 16px;
   padding: 12px 14px;
 }
 

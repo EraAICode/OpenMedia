@@ -1,0 +1,318 @@
+// OpenMedia 主题：参考 ChatGPT 界面——白底、浅灰侧栏、黑色主按钮、细边框、大圆角
+$om-text: #0d0d0d;
+$om-muted: #5d5d5d;
+$om-faint: #8f8f8f;
+$om-border: #e5e5e5;
+$om-soft: #f4f4f4;
+$om-hover: #ececec;
+
+body,
+.el-dialog,
+.el-message-box,
+button,
+input,
+textarea {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif !important;
+}
+
+body {
+  color: $om-text;
+  background: #ffffff;
+}
+
+// 按钮：主按钮黑底白字胶囊，普通按钮白底细边
+.el-button {
+  border-radius: 999px !important;
+  font-weight: 500;
+  border-color: $om-border;
+  color: $om-text;
+  &:hover,
+  &:focus {
+    color: $om-text;
+    border-color: #d0d0d0;
+    background-color: $om-soft;
+  }
+}
+.el-button--primary {
+  background-color: $om-text;
+  border-color: $om-text;
+  color: #fff;
+  &:hover,
+  &:focus {
+    background-color: #2f2f2f;
+    border-color: #2f2f2f;
+    color: #fff;
+  }
+  &.is-disabled,
+  &.is-disabled:hover {
+    background-color: #b4b4b4;
+    border-color: #b4b4b4;
+    color: #fff;
+  }
+  &.is-plain {
+    background: #fff;
+    color: $om-text;
+    border-color: $om-border;
+    &:hover,
+    &:focus {
+      background: $om-soft;
+      color: $om-text;
+    }
+  }
+}
+.el-button--text {
+  border: none;
+  color: $om-text;
+  background: transparent;
+  &:hover,
+  &:focus {
+    color: $om-muted;
+    background: transparent;
+  }
+}
+.el-button--danger:not(.is-plain) {
+  background-color: #e02e2a;
+  border-color: #e02e2a;
+  color: #fff;
+}
+
+// 输入类
+.el-input__inner,
+.el-textarea__inner {
+  border-radius: 12px;
+  border-color: $om-border;
+  color: $om-text;
+  &:hover {
+    border-color: #d0d0d0;
+  }
+  &:focus {
+    border-color: #b4b4b4;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
+  }
+}
+.el-select .el-input.is-focus .el-input__inner,
+.el-select .el-input__inner:focus {
+  border-color: #b4b4b4;
+}
+.el-select-dropdown,
+.el-picker-panel,
+.el-dropdown-menu,
+.el-popover,
+.el-cascader__dropdown {
+  border-radius: 14px !important;
+  border-color: $om-border !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08) !important;
+}
+.el-select-dropdown__item.selected,
+.el-dropdown-menu__item:hover {
+  color: $om-text;
+  font-weight: 600;
+}
+.el-select-dropdown__item.hover,
+.el-select-dropdown__item:hover {
+  background-color: $om-soft;
+}
+
+// 卡片 / 面板
+.el-card {
+  border-radius: 16px;
+  border-color: $om-border;
+  box-shadow: none !important;
+}
+
+// 弹窗
+.el-dialog,
+.el-message-box {
+  border-radius: 20px !important;
+  overflow: hidden;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.16);
+}
+.el-dialog__title,
+.el-message-box__title {
+  font-weight: 600;
+  color: $om-text;
+}
+.el-dialog__header {
+  padding: 20px 24px 8px;
+}
+.el-dialog__body {
+  padding: 16px 24px;
+  color: $om-text;
+}
+.el-dialog__footer {
+  padding: 8px 24px 20px;
+}
+
+// 表格
+.el-table {
+  color: $om-text;
+  th.el-table__cell,
+  .el-table__header-wrapper th {
+    background-color: #fafafa !important;
+    color: $om-muted;
+    font-weight: 500;
+  }
+  td.el-table__cell,
+  th.el-table__cell.is-leaf {
+    border-bottom-color: #f0f0f0;
+  }
+  .el-table__body tr:hover > td.el-table__cell {
+    background-color: #f7f7f7;
+  }
+}
+.el-table--border,
+.el-table--group {
+  border-color: $om-border;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+// 单选按钮组（日/周/月）做成分段控件
+.el-radio-group .el-radio-button__inner {
+  border-color: $om-border;
+  color: $om-muted;
+}
+.el-radio-button:first-child .el-radio-button__inner {
+  border-radius: 999px 0 0 999px;
+}
+.el-radio-button:last-child .el-radio-button__inner {
+  border-radius: 0 999px 999px 0;
+}
+.el-radio-button__orig-radio:checked + .el-radio-button__inner {
+  background-color: $om-text;
+  border-color: $om-text;
+  box-shadow: -1px 0 0 0 $om-text;
+  color: #fff;
+}
+
+// 复选、单选、开关
+.el-checkbox__input.is-checked .el-checkbox__inner,
+.el-checkbox__input.is-indeterminate .el-checkbox__inner,
+.el-radio__input.is-checked .el-radio__inner {
+  background-color: $om-text;
+  border-color: $om-text;
+}
+.el-checkbox__input.is-checked + .el-checkbox__label,
+.el-radio__input.is-checked + .el-radio__label {
+  color: $om-text;
+}
+.el-switch.is-checked .el-switch__core {
+  background-color: $om-text;
+  border-color: $om-text;
+}
+
+// 标签页
+.el-tabs__item.is-active,
+.el-tabs__item:hover {
+  color: $om-text;
+}
+.el-tabs__active-bar {
+  background-color: $om-text;
+}
+.el-tabs__nav-wrap::after {
+  height: 1px;
+  background-color: $om-border;
+}
+
+// 菜单（分组列表）
+.el-menu {
+  background-color: transparent;
+  border-right: none;
+}
+.el-menu-item,
+.el-submenu__title {
+  color: $om-text;
+  border-radius: 10px;
+  margin: 2px 8px;
+  height: 36px;
+  line-height: 36px;
+  &:hover {
+    background-color: $om-hover !important;
+  }
+}
+.el-menu-item.is-active {
+  color: $om-text;
+  background-color: #e8e8e8 !important;
+  font-weight: 500;
+}
+
+// 分页、标签、进度、链接
+.el-pagination.is-background .el-pager li:not(.disabled).active {
+  background-color: $om-text;
+}
+.el-pager li.active,
+.el-pager li:hover {
+  color: $om-text;
+}
+.el-tag {
+  border-radius: 999px;
+}
+.el-link.el-link--primary {
+  color: $om-text;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.el-progress-bar__inner {
+  background-color: $om-text;
+}
+.el-loading-spinner .path {
+  stroke: $om-text;
+}
+.el-loading-spinner .el-loading-text {
+  color: $om-muted;
+}
+
+// 消息提示
+.el-message {
+  border-radius: 14px;
+  border: none;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+}
+
+// 滚动条细一点
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d9d9d9;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+// 彩色按钮统一为中性风格：成功/警告/信息一律白底细边，危险保留红色提示
+.el-button--success,
+.el-button--warning,
+.el-button--info {
+  background-color: #fff !important;
+  border-color: $om-border !important;
+  color: $om-text !important;
+  &:hover,
+  &:focus {
+    background-color: $om-soft !important;
+    border-color: #d0d0d0 !important;
+  }
+}
+.el-button--danger.is-plain {
+  background: #fff;
+  color: #e02e2a;
+  border-color: #f3c6c5;
+}
+
+// 侧栏分组列表去掉多余分隔线
+.om-side .sidebar-container,
+.om-side .box-left,
+.om-side .sidebar-head {
+  background: transparent !important;
+  border: none !important;
+}
+.om-side .sidebar-group-row {
+  border-bottom: none !important;
+}
+
+.el-switch__label.is-active {
+  color: $om-text;
+}

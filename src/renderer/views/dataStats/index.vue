@@ -177,7 +177,7 @@ export default {
   margin-top: 12px;
   background: #ffffff;
   border: 1px solid $borderColor;
-  border-radius: 8px;
+  border-radius: 16px;
   padding: 12px 14px;
 }
 

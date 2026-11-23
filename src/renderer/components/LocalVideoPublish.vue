@@ -2744,7 +2744,7 @@ export default {
   cursor: pointer;
 }
 .file-thumb:hover {
-  border-color: #409eff;
+  border-color: #0d0d0d;
 }
 .file-thumb .el-icon-upload {
   font-size: 48px;
@@ -2849,7 +2849,7 @@ export default {
 .platform-leaf-proxy {
   margin-right: 4px;
   font-size: 12px;
-  color: #409eff;
+  color: #0d0d0d;
 }
 .platform-statement-row {
   width: 100%;

@@ -1,13 +1,15 @@
 <template>
   <div class="app-wrapper NoUseSysTitle">
     <div :class="classObj" class="layout-body">
-      <navbar></navbar>
       <div class="container-set flex">
-        <!-- {{ route }} -->
-        <sidebar
-          class="sidebar-container"
-          v-if="!$route.meta.noSlide"
-        ></sidebar>
+        <!-- ChatGPT 风格：左侧一列放导航 + 分组列表，右侧主区 -->
+        <aside class="om-side">
+          <navbar></navbar>
+          <sidebar
+            class="sidebar-container"
+            v-if="!$route.meta.noSlide"
+          ></sidebar>
+        </aside>
         <div class="main-container">
           <app-main></app-main>
         </div>
@@ -67,6 +69,23 @@ const classObj = computed(() => {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  background: #ffffff;
+}
+
+.om-side {
+  width: 260px;
+  flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f9f9f9;
+  border-right: 1px solid #ececec;
+
+  ::v-deep .sidebar-container {
+    flex: 1;
+    min-height: 0;
+    width: 100% !important;
+  }
 }
 
 .UseSysTitle {

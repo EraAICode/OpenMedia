@@ -90,6 +90,19 @@ function notifyQuitWarning() {
   }
 }
 
+// macOS 全屏时直接 hide 会留下一块黑色的全屏空间：先退出全屏，退出完成后再隐藏
+function hideMainWindow(win) {
+  if (!win || win.isDestroyed()) return;
+  if (win.isFullScreen()) {
+    win.once("leave-full-screen", () => {
+      if (!win.isDestroyed()) win.hide();
+    });
+    win.setFullScreen(false);
+    return;
+  }
+  win.hide();
+}
+
 function performQuit() {
   if (hasActivePublishTasks()) {
     cancelPuppeteerTasks("应用退出，已中断发布");
@@ -241,7 +254,7 @@ function onAppReady() {
     win.on("close", (event) => {
       if (!allowQuit) {
         event.preventDefault();
-        win.hide();
+        hideMainWindow(win);
       }
     });
 
@@ -386,7 +399,7 @@ function onAppReady() {
     tray.setContextMenu(contextMenu);
     tray.setToolTip("OpenMedia");
     tray.on("click", () => {
-      win.isVisible() ? win.hide() : win.show();
+      win.isVisible() ? hideMainWindow(win) : win.show();
     });
     app.on("will-quit", () => {
       destroyAccountLoginWindows();

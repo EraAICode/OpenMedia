@@ -36,7 +36,7 @@
           <el-button type="warning" plain @click="openQQGroup"
             >加入作者QQ群</el-button
           >
-          <el-button type="danger" plain @click="openGitHubStar"
+          <el-button plain @click="openGitHubStar"
             >⭐ GitHub Star</el-button
           >
         </div>

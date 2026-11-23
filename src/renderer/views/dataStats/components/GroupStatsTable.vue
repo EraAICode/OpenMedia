@@ -182,7 +182,7 @@ export default {
 }
 
 .platform-link {
-  color: #409eff;
+  color: #0d0d0d;
 
   &:hover {
     text-decoration: underline;

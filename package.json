@@ -152,7 +152,10 @@
     "mac": {
       "icon": "lib/icons/icon.png",
       "target": "dmg",
-      "identity": null
+      "identity": null,
+      "extendInfo": {
+        "LSUIElement": true
+      }
     },
     "dmg": {
       "format": "ULFO"

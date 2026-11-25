@@ -60,6 +60,23 @@ if (cliMode && process.env.MM_CLI_USER_DATA) {
 }
 installMainProcessLogFile(app);
 
+// macOS：Info.plist 声明 LSUIElement=true（见 package.json build.mac.extendInfo），
+// 应用默认是不进程序坞的后台程序——命令行（脚本 / 智能体调用）全程不出现图标、
+// 不进「最近使用」。图形界面启动时再切成普通应用并显示程序坞图标与菜单栏。
+if (process.platform === "darwin") {
+  try {
+    if (cliMode) {
+      if (typeof app.setActivationPolicy === "function") app.setActivationPolicy("accessory");
+      if (app.dock && typeof app.dock.hide === "function") app.dock.hide();
+    } else {
+      if (typeof app.setActivationPolicy === "function") app.setActivationPolicy("regular");
+      app.whenReady().then(() => {
+        if (app.dock && typeof app.dock.show === "function") app.dock.show();
+      });
+    }
+  } catch (_) {}
+}
+
 if (process.platform === "win32") {
   app.setAppUserModelId("com.eraai.openmedia");
 }

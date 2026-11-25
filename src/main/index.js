@@ -285,13 +285,6 @@ function onAppReady() {
         },
       },
       {
-        label: "检查更新",
-        click: () => {
-          win.show();
-          checkUpdateFromTray(win);
-        },
-      },
-      {
         label: "重启应用",
         click: function () {
           dialog

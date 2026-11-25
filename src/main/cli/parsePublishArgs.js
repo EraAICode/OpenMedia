@@ -353,6 +353,7 @@ export function publishBodyToArgv(body) {
     "--creative-statement"
   );
   pushPair(["cover", "coverPath", "cover-path"], "--cover");
+  pushPair(["collection", "mix"], "--collection");
   const sphLink =
     (body.sphLink && typeof body.sphLink === "object" && body.sphLink) ||
     (body.platformOptions &&
@@ -430,6 +431,8 @@ const SHARED_PUBLISH_BODY_KEYS = [
   "cover",
   "coverPath",
   "cover-path",
+  "collection",
+  "mix",
   "show",
   "closeWindowAfterPublish",
   "draft",

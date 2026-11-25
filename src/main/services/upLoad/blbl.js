@@ -332,6 +332,9 @@ export default async function (page, data, window, event) {
     await page.waitForSelector(".submit-draft", {
       timeout: WAIT_SELECTOR_APPEAR_MS,
     });
+    // B 站在视频上传完成后会用文件名自动回填标题，可能覆盖前面输入的标题（如变成「最终版」）。
+    // 提交前回读标题，不一致就重新输入，最多 3 次；仍不一致则不提交。
+    await ensureBlblTitle(page, text.title);
     const urlBefore = readPageUrl(page);
     if (isDraftMode) {
       await page.click(".submit-draft", { delay: 200 });
@@ -364,5 +367,30 @@ export default async function (page, data, window, event) {
       closeWindow: true,
     });
     console.error("❌ 发布失败", e);
+  }
+}
+
+async function ensureBlblTitle(page, title) {
+  const selector = '.input-instance input[placeholder="请输入稿件标题"]';
+  const want = String(title || "").trim();
+  if (!want) return;
+  for (let i = 0; i < 3; i++) {
+    const cur = await page
+      .$eval(selector, (el) => String(el.value || "").trim())
+      .catch(() => "");
+    if (cur === want) return;
+    console.log(`[blbl] 标题被改成「${cur}」，重新填写（第 ${i + 1} 次）`);
+    const input = await page.$(selector);
+    if (!input) break;
+    await input.click({ clickCount: 3 });
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type(want, { delay: 30 });
+    await page.waitForTimeout(1500);
+  }
+  const final = await page
+    .$eval(selector, (el) => String(el.value || "").trim())
+    .catch(() => "");
+  if (final !== want) {
+    throw new Error(`哔哩哔哩标题回读不一致（当前「${final}」），已停止提交`);
   }
 }

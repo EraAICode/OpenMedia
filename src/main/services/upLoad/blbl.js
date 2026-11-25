@@ -308,13 +308,27 @@ export default async function (page, data, window, event) {
     await clearBlblTagsExcept(page, []);
     const input = await page.$(selector);
     await input.focus();
-    // 标签规则是输入一个词后按回车
     console.log(tag);
     for (let i = 0; i < tag.length; i++) {
-      await page.keyboard.type(tag[i], { delay: 100 });
-      await page.keyboard.press("Enter");
+      // 优先调用页面标签组件自带的 setCustomTag：键盘模拟输入中文时 B 站只认到最后一个字（会生成「型」这类残字），
+      // 且话题专用词（如「AI大模型」「vibe知识大赏」）会被平台拒收，组件方法能拿到拒收原因
+      const res = await page
+        .evaluate(async (t) => {
+          const el = document.querySelector(".tag-container");
+          const vm = el && el.__vue__;
+          if (!vm || typeof vm.setCustomTag !== "function") return null;
+          return await vm.setCustomTag(t, { silent: true });
+        }, tag[i])
+        .catch(() => null);
+      if (res && res.ok === false) {
+        console.warn(`[blbl] 标签「${tag[i]}」未添加：${res.reason || "平台拒绝"}`);
+      } else if (!res) {
+        // 组件不可用时退回键盘输入：输入一个词后按回车
+        await page.keyboard.type(tag[i], { delay: 100 });
+        await page.keyboard.press("Enter");
+        await input.focus();
+      }
       await page.waitForTimeout(500);
-      await input.focus();
     }
   } catch (e) {
     console.error("❌ 输入标签失败", e);
@@ -399,6 +413,25 @@ async function clearBlblTagsExcept(page, keep) {
         .$eval(".label-item-v2-content", (e) => (e.innerText || "").trim())
         .catch(() => "");
       if (!name || keepSet.has(name)) continue;
+      // 优先用标签组件的 deleteTag（点关闭图标在页面刚加载时常不生效），不行再点图标
+      const viaVm = await page
+        .evaluate((n) => {
+          const el = document.querySelector(".tag-container");
+          const vm = el && el.__vue__;
+          if (!vm || typeof vm.deleteTag !== "function") return false;
+          vm.deleteTag(n);
+          return true;
+        }, name)
+        .catch(() => false);
+      await page.waitForTimeout(300);
+      const still = await page
+        .$$eval(".label-item-v2-content", (els, n) => els.some((e) => (e.innerText || "").trim() === n), name)
+        .catch(() => true);
+      if (viaVm && !still) {
+        console.log(`[blbl] 去掉标签：${name}`);
+        cleared = true;
+        break;
+      }
       const x = await t.$('[class*="close"]');
       if (!x) continue;
       await x.click().catch(() => {});

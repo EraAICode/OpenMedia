@@ -260,8 +260,20 @@ export default async function (page, data, window, event) {
     await page.waitForSelector(".human-type-list", {
       timeout: WAIT_SELECTOR_APPEAR_MS,
     });
-    const input2 = await page.$('.human-type-list div[title="影视"]');
-    await input2.click();
+    // 分区：默认「人工智能」，可用 publishOptions.blbl.zone 覆盖；找不到时依次退到科技数码、知识
+    const opts = (data.publishOptions && data.publishOptions.blbl) || {};
+    const zones = [opts.zone, ...BLBL_DEFAULT_ZONES].filter(Boolean);
+    let picked = "";
+    for (const z of zones) {
+      const el = await page.$(`.human-type-list div[title="${z}"]`);
+      if (el) {
+        await el.click();
+        picked = z;
+        break;
+      }
+    }
+    if (!picked) throw new Error(`找不到分区：${zones.join("/")}`);
+    console.log(`[blbl] 分区：${picked}`);
   } catch (e) {
     console.error("❌ 输入类型失败", e);
   }
@@ -291,6 +303,9 @@ export default async function (page, data, window, event) {
     const tag = normalizeVideoTags(data.data.tags);
     const selector = ".tag-container .input-instance input";
     await page.waitForSelector(selector, { timeout: WAIT_SELECTOR_APPEAR_MS });
+    // 选分区后 B 站会自动带出推荐标签（如「游戏杂谈、守望先锋、吃鸡」），先清掉再填自己的
+    await page.waitForTimeout(1000);
+    await clearBlblTagsExcept(page, []);
     const input = await page.$(selector);
     await input.focus();
     // 标签规则是输入一个词后按回车
@@ -335,6 +350,8 @@ export default async function (page, data, window, event) {
     // B 站在视频上传完成后会用文件名自动回填标题，可能覆盖前面输入的标题（如变成「最终版」）。
     // 提交前回读标题，不一致就重新输入，最多 3 次；仍不一致则不提交。
     await ensureBlblTitle(page, text.title);
+    // 提交前再清一次：不在本次标签列表里的一律去掉
+    await clearBlblTagsExcept(page, normalizeVideoTags(data.data.tags));
     const urlBefore = readPageUrl(page);
     if (isDraftMode) {
       await page.click(".submit-draft", { delay: 200 });
@@ -367,6 +384,30 @@ export default async function (page, data, window, event) {
       closeWindow: true,
     });
     console.error("❌ 发布失败", e);
+  }
+}
+
+const BLBL_DEFAULT_ZONES = ["人工智能", "科技数码", "知识"];
+
+async function clearBlblTagsExcept(page, keep) {
+  const keepSet = new Set((keep || []).map((t) => String(t).replace(/^#/, "").trim()));
+  for (let round = 0; round < 20; round++) {
+    const tags = await page.$$(".label-item-v2-container");
+    let cleared = false;
+    for (const t of tags) {
+      const name = await t
+        .$eval(".label-item-v2-content", (e) => (e.innerText || "").trim())
+        .catch(() => "");
+      if (!name || keepSet.has(name)) continue;
+      const x = await t.$('[class*="close"]');
+      if (!x) continue;
+      await x.click().catch(() => {});
+      console.log(`[blbl] 去掉标签：${name}`);
+      await page.waitForTimeout(400);
+      cleared = true;
+      break; // 列表会重排，重新取
+    }
+    if (!cleared) return;
   }
 }
 

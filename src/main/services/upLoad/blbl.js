@@ -63,11 +63,25 @@ async function handleBlblCover(page, coverPath) {
     await coverEntry.dispose();
     console.log("[blbl] 已点击封面设置入口");
 
-    // 2. 等待封面编辑弹窗
-    await page.waitForSelector(".cover-editor.bcc-dialog__wrap", {
-      visible: true,
-      timeout: WAIT_SELECTOR_APPEAR_MS,
-    });
+    // 2. 等待封面编辑弹窗。视频刚传完 B 站还在处理时，点入口不会弹窗（2026-11-26 第18、19集首发都卡在这里），
+    //    所以每 20 秒没弹出就重新点一次入口，总时长仍以 WAIT_SELECTOR_APPEAR_MS 为上限
+    const dialogDeadline = Date.now() + WAIT_SELECTOR_APPEAR_MS;
+    let dialogOpen = false;
+    for (let attempt = 1; !dialogOpen && Date.now() < dialogDeadline; attempt++) {
+      dialogOpen = await page
+        .waitForSelector(".cover-editor.bcc-dialog__wrap", { visible: true, timeout: 20000 })
+        .then(() => true)
+        .catch(() => false);
+      if (dialogOpen) break;
+      const again = await page.evaluateHandle(findBlblCoverEntry).catch(() => null);
+      const el = again?.asElement() || null;
+      if (el) {
+        await el.click({ delay: 200 }).catch(() => {});
+        console.log(`[blbl] 封面弹窗未出现，重新点击入口（第 ${attempt} 次）`);
+      }
+      await again?.dispose();
+    }
+    if (!dialogOpen) throw new Error("哔哩哔哩封面编辑弹窗一直未出现");
     await page.waitForTimeout(1000); // 等待弹窗内组件渲染
 
     if (coverPath) {

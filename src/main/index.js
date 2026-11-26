@@ -65,7 +65,7 @@ installMainProcessLogFile(app);
 // 不进「最近使用」。图形界面启动时再切成普通应用并显示程序坞图标与菜单栏。
 if (process.platform === "darwin") {
   try {
-    if (cliMode) {
+    if (cliMode || process.argv.includes("--background")) {
       if (typeof app.setActivationPolicy === "function") app.setActivationPolicy("accessory");
       if (app.dock && typeof app.dock.hide === "function") app.dock.hide();
     } else {
@@ -433,6 +433,24 @@ function onAppReady() {
       console.log("electron-devtools-installer 加载失败:", err);
     }
   }
+}
+
+// 关窗只是隐藏（见 hideMainWindow）：点程序坞图标 / 再次打开应用时把主窗口显示回来
+function showMainWindow() {
+  const win = mainWin && !mainWin.isDestroyed() ? mainWin : null;
+  if (!win) return;
+  // 后台启动时没有程序坞图标，用户要看界面时切回普通应用
+  if (process.platform === "darwin") {
+    if (typeof app.setActivationPolicy === "function") app.setActivationPolicy("regular");
+    if (app.dock && typeof app.dock.show === "function") app.dock.show();
+  }
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+if (!cliMode) {
+  app.on("activate", showMainWindow);
+  app.on("second-instance", showMainWindow);
 }
 
 app.on("browser-window-created", () => {

@@ -35,7 +35,8 @@ async function waitForBlblAutoCover(page) {
 }
 
 export function findBlblCoverEntry(root = document) {
-  return root.querySelector(".cover-empty");
+  // 2026-11-26 实测：点外层 .cover-empty 不弹窗，必须点里面的「添加封面」按钮 .cover-empty-pill
+  return root.querySelector(".cover-empty .cover-empty-pill") || root.querySelector(".cover-empty");
 }
 
 /**
@@ -73,13 +74,23 @@ async function handleBlblCover(page, coverPath) {
         .then(() => true)
         .catch(() => false);
       if (dialogOpen) break;
-      const again = await page.evaluateHandle(findBlblCoverEntry).catch(() => null);
-      const el = again?.asElement() || null;
-      if (el) {
-        await el.click({ delay: 200 }).catch(() => {});
-        console.log(`[blbl] 封面弹窗未出现，重新点击入口（第 ${attempt} 次）`);
-      }
-      await again?.dispose();
+      // 重试改用元素自身的 click()：鼠标点击可能落在遮罩/引导浮层上（坐标点到的不是入口）
+      const info = await page
+        .evaluate((find) => {
+          const el = new Function(`return (${find})`)()(document);
+          if (!el) return { found: false };
+          const r = el.getBoundingClientRect();
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          el.scrollIntoView({ block: "center" });
+          el.click();
+          return {
+            found: true,
+            covered: !!top && top !== el && !el.contains(top),
+            topCls: top ? String(top.className).slice(0, 60) : "",
+          };
+        }, findBlblCoverEntry.toString())
+        .catch((e) => ({ found: false, err: String(e).slice(0, 80) }));
+      console.log(`[blbl] 封面弹窗未出现，重新点击入口（第 ${attempt} 次）`, JSON.stringify(info));
     }
     if (!dialogOpen) throw new Error("哔哩哔哩封面编辑弹窗一直未出现");
     await page.waitForTimeout(1000); // 等待弹窗内组件渲染
@@ -380,6 +391,16 @@ export default async function (page, data, window, event) {
     await ensureBlblTitle(page, text.title);
     // 提交前再清一次：不在本次标签列表里的一律去掉
     await clearBlblTagsExcept(page, normalizeVideoTags(data.data.tags));
+    // 「立即投稿」灰着（多半是封面没设上）时点了也没用，直接报明确原因，不再报「地址未变化」
+    if (!isDraftMode) {
+      const block = await page.evaluate(() => {
+        const btn = document.querySelector(".submit-container .submit-add");
+        const noCover = !!document.querySelector(".cover-main .cover-empty");
+        const disabled = !!btn && (btn.classList.contains("disabled") || btn.hasAttribute("disabled") || getComputedStyle(btn).pointerEvents === "none" || parseFloat(getComputedStyle(btn).opacity) < 0.8);
+        return noCover ? "封面未设置" : disabled ? "立即投稿按钮不可点" : "";
+      });
+      if (block) throw new Error(`哔哩哔哩${block}，未提交（不重试）`);
+    }
     const urlBefore = readPageUrl(page);
     if (isDraftMode) {
       await page.click(".submit-draft", { delay: 200 });

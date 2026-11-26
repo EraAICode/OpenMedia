@@ -124,7 +124,8 @@ function createMainWindow(fn) {
   });
 
   mainWindow.webContents.once("dom-ready", () => {
-    mainWindow.show();
+    // --background：脚本后台发布时启动，只开接口不弹主窗口（点程序坞图标再显示）
+    if (!process.argv.includes("--background")) mainWindow.show();
 
     mainWindow.webContents.send("version", version);
     if (process.env.NODE_ENV === "development" || openDevTools)
@@ -159,7 +160,7 @@ function loadingWindow(fn) {
     ...navigationPolicy(),
   });
 
-  loadWindow.show();
+  if (!process.argv.includes("--background")) loadWindow.show();
 
   setTimeout(() => {
     createMainWindow(fn);

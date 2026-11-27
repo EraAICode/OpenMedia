@@ -72,15 +72,23 @@ export function createIpcTransport(ipcEvent) {
 }
 
 export function createPuppeteerTaskRuntime({ runTask }) {
-  const taskQueue = [];
-  let taskBusy = false;
-  let activeTask = null;
+  // 按账号分区（partition）独立串行，不同账号/不同平台之间可并发执行，
+  // 避免单个账号同步或发布时阻塞其他账号的后台任务。
+  const queues = new Map(); // key -> Array<{ data, transport, userOnFinish }>
+  const activeTasks = new Map(); // key -> runtimeTask
 
-  const processNextTask = () => {
-    if (taskBusy) return;
-    const next = taskQueue.shift();
-    if (!next) return;
-    taskBusy = true;
+  const getKey = (data) =>
+    (data && (data.partition || data.pt)) || "__default__";
+
+  const processNextForKey = (key) => {
+    if (activeTasks.has(key)) return;
+    const q = queues.get(key);
+    if (!q || q.length === 0) {
+      queues.delete(key);
+      return;
+    }
+    const next = q.shift();
+    if (q.length === 0) queues.delete(key);
     let cancelHandler = null;
     let doneCalled = false;
     const runtimeTask = {
@@ -97,9 +105,8 @@ export function createPuppeteerTaskRuntime({ runTask }) {
           next.userOnFinish();
         }
       } finally {
-        if (activeTask === runtimeTask) activeTask = null;
-        taskBusy = false;
-        processNextTask();
+        if (activeTasks.get(key) === runtimeTask) activeTasks.delete(key);
+        processNextForKey(key);
       }
     };
     runtimeTask.cancel = (reason) => {
@@ -109,33 +116,38 @@ export function createPuppeteerTaskRuntime({ runTask }) {
         queueDone();
       }
     };
-    activeTask = runtimeTask;
+    activeTasks.set(key, runtimeTask);
     runTask(runtimeTask, queueDone);
   };
 
   return {
     enqueueTask(data, transport, userOnFinish) {
-      taskQueue.push({ data, transport, userOnFinish });
-      processNextTask();
+      const key = getKey(data);
+      if (!queues.has(key)) queues.set(key, []);
+      queues.get(key).push({ data, transport, userOnFinish });
+      processNextForKey(key);
     },
     cancelPuppeteerTasks(reason = "上传任务已主动中断") {
-      const queued = taskQueue.length;
-      taskQueue.splice(0, taskQueue.length);
-      const active = activeTask && taskBusy ? 1 : 0;
-      if (activeTask && taskBusy) {
-        activeTask.cancel(reason);
+      let queued = 0;
+      for (const q of queues.values()) queued += q.length;
+      queues.clear();
+      const running = Array.from(activeTasks.values());
+      for (const t of running) {
+        t.cancel(reason);
       }
       return {
-        active,
+        active: running.length,
         queued,
-        total: active + queued,
+        total: running.length + queued,
       };
     },
     getQueueSize() {
-      return taskQueue.length;
+      let n = 0;
+      for (const q of queues.values()) n += q.length;
+      return n;
     },
     isBusy() {
-      return taskBusy;
+      return activeTasks.size > 0;
     },
   };
 }
@@ -655,8 +667,12 @@ async function doUpload(data, transport, queueDone, runtimeTask) {
         width: data?.width ?? 1300,
         height: data?.height ?? 800,
         title: `${data.partition} (尝试${currentAttempt}/${maxRetries})`,
+        // 后台发布与桌面操作分开：隐藏的发布窗不抢焦点，用户在桌面操作其他账号时不受干扰
+        focusable: isXhsTask || Boolean(data?.show && !data.mmCliSuppressWindow),
         webPreferences: {
           partition: data.partition,
+          // 隐藏窗口默认会被节流（定时器/渲染变慢），后台发布需全速运行
+          backgroundThrottling: false,
           nodeIntegration: false,
           contextIsolation: true,
           devTools: true,

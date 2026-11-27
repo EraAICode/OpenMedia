@@ -36,6 +36,9 @@ function tryListen(remaining, resolve, reject) {
     resolve('服务端运行中' + port)
   }
 
+  // 发布可能持续十几分钟（命令行经 /cli/publish 同步等待结果），关闭默认请求超时
+  srv.requestTimeout = 0
+  srv.timeout = 0
   srv.on('error', onError)
   srv.on('listening', onListening)
   // 只绑定回环地址：内置服务仅服务本机界面与本地 HTTP API，不向局域网暴露。

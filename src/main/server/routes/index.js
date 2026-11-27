@@ -115,6 +115,25 @@ router.post("/publish", async function (req, res) {
   }
 });
 
+/** POST /cli/publish { value } —— 命令行已解析好的发布参数，交给同一个发布服务执行 */
+router.post("/cli/publish", async function (req, res) {
+  if (!isTrustedLocalRequest(req)) {
+    return res.status(403).json({ success: false, message: "Forbidden" });
+  }
+  try {
+    const value = req.body && req.body.value;
+    if (!value || typeof value !== "object") {
+      return res.status(400).json({ exitCode: 2, message: "缺少 value" });
+    }
+    const publishService = await import("../../services/publishVideo.js");
+    const result = await publishService.runSingleFilePublish(value);
+    return res.json(result);
+  } catch (error) {
+    console.error("[HTTP /cli/publish]", error);
+    return res.json({ exitCode: 1, message: (error && error.message) || String(error) });
+  }
+});
+
 /* ---------------- 数据统计（采集层） ---------------- */
 
 const { PLATFORM_ALIASES } = require("../../../shared/publishPlatforms.js");

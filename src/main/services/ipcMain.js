@@ -28,7 +28,6 @@ import { registerDataStatsIpc } from "./dataStats/index.js";
 import { runSphChromeLogin } from "./cliLogin/sphChromeLogin.js";
 import { prepareSphAccountLoginSession } from "./sphLoginSession.js";
 import {
-  closeOtherAccountLoginWindows,
   getAccountLoginWindowByPartition,
   registerAccountLoginWindow,
 } from "./accountLoginWindowManager";
@@ -130,8 +129,8 @@ export default {
     // partition 与视频管理的发布窗口完全一致 (persist:xxx<平台>)，cookie/localStorage
     // 在同一份 Electron session 里共享 —— 在这里扫码登录后，发布流程能直接复用。
     //
-    // 互斥策略：同一时间只允许有一个'账号登录窗'。每次调用都会关掉其它
-    // partition 的旧登录窗，避免用户切账号时桌面上堆一排登录窗口。
+    // 窗口策略：按账号（partition）独立，同一账号只保留一个登录窗，
+    // 不同账号（含同平台）的登录窗互不影响、可并存。
     ipcMain.handle("open-sph-chrome-login", async (_event, args) => {
       const partition = String((args && args.partition) || "");
       const existingWin = getAccountLoginWindowByPartition(partition);
@@ -169,12 +168,16 @@ export default {
       // 先处理现有账号登录窗：
       //   - 同 partition：标记为'已存在'，等会儿 focus 复用
       //   - 不同 partition：直接关掉，避免用户切账号时桌面上堆一排登录窗口
-      closeOtherAccountLoginWindows(partition);
+      // 按账号独立：每个账号（partition）各自一个登录窗，同平台多账号可同时打开、
+      // 同时保持登录，不再关掉其他账号的窗口；同一账号重复点击只聚焦复用。
       const existingWin = getAccountLoginWindowByPartition(partition);
 
       if (existingWin) {
         try {
-          if (refreshedSession) await existingWin.loadURL(url);
+          const curUrl = existingWin.webContents.getURL();
+          if (refreshedSession || !curUrl || curUrl === "about:blank") {
+            await existingWin.loadURL(url);
+          }
           if (existingWin.isMinimized()) existingWin.restore();
           existingWin.focus();
         } catch (_) {
@@ -217,13 +220,25 @@ export default {
         /* ignore */
       }
 
-      try {
-        await win.loadURL(url);
-      } catch (e) {
-        console.warn(
-          "[open-account-login-window] loadURL 失败:",
-          e && e.message
-        );
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          await win.loadURL(url);
+          break;
+        } catch (e) {
+          const msg = (e && e.message) || "";
+          console.warn(
+            `[open-account-login-window] loadURL 失败 (第${attempt}次):`,
+            msg
+          );
+          if (attempt < 3 && !win.isDestroyed()) {
+            try {
+              if (typeof win.webContents.session.closeAllConnections === "function") {
+                await win.webContents.session.closeAllConnections();
+              }
+            } catch (_) {}
+            await new Promise((r) => setTimeout(r, 600 * attempt));
+          }
+        }
       }
       return { ok: true };
     });

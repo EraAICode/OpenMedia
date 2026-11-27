@@ -28,6 +28,7 @@ import { runDouyinCliLogin } from "../services/cliLogin/douyinCliLogin";
 import { runSphCliLogin } from "../services/cliLogin/sphCliLogin";
 import { runSphChromeLogin } from "../services/cliLogin/sphChromeLogin";
 import { runSingleFilePublish } from "../services/publishVideo";
+import { forwardToRunningService, absolutizePublishPaths } from "./forwardToService.js";
 import { changeData } from "../server/utils";
 import { createScheduledRecord } from "../services/scheduledPublish";
 import { CLI_PUBLISH_TIMEOUT_MS } from "../services/upLoad/uploadTimeouts.js";
@@ -665,7 +666,13 @@ export async function runCliMain(argv = process.argv) {
       return await runBatchDirPublish(v, cfg);
     }
 
-    const result = await runSingleFilePublish(v);
+    const vAbs = absolutizePublishPaths(v);
+    let result = await forwardToRunningService("/cli/publish", { value: vAbs });
+    if (result) {
+      console.error("[cli] 桌面端已运行，发布交给桌面端服务执行");
+    } else {
+      result = await runSingleFilePublish(vAbs);
+    }
     if (result.scheduled) {
       console.log(
         JSON.stringify({

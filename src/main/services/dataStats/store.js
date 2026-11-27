@@ -23,8 +23,115 @@ function safeSeg(name) {
   return String(name || "未命名").replace(/[\\/:*?"<>|]/g, "_");
 }
 
+/* ---------------- 账号身份归一 ----------------
+ * 统计数据按「平台账号」存，不按调用方传入的名字存：GUI 传分组名（如「科技数码」），
+ * CLI/HTTP 传 phone（如「科技数码-示例账号A」），历史上会存成两份、总览重复累加。
+ * 这里统一解析成账号记录的 accountKey（与登录 partition 同一主键）。
+ */
+let _recordsCache = null;
+let _recordsAt = 0;
+function accountRecords() {
+  if (_recordsCache && Date.now() - _recordsAt < 5000) return _recordsCache;
+  try {
+    // eslint-disable-next-line global-require
+    const lookup = require("../accountLookup.js");
+    _recordsCache = lookup.listAllAccountRecords();
+  } catch (_) {
+    _recordsCache = [];
+  }
+  _recordsAt = Date.now();
+  return _recordsCache;
+}
+
+function identity() {
+  // eslint-disable-next-line global-require
+  return require("../../../shared/accountIdentity.js");
+}
+
+/** 按传入的分组名 / phone / accountKey 找账号记录（平台必须一致） */
+function findRecord(name, platform) {
+  const input = String(name || "").trim();
+  const pt = String(platform || "").trim();
+  if (!input || !pt) return null;
+  const { recordAccountKeyOf, recordGroupOf, sanitizeAccountKey } = identity();
+  const rows = accountRecords().filter((r) => String(r.pt || "").trim() === pt);
+  const hit =
+    rows.find((r) => String(r.phone || "").trim() === input) ||
+    rows.find((r) => recordAccountKeyOf(r) === sanitizeAccountKey(input)) ||
+    rows.find((r) => recordAccountKeyOf(r) === identity().legacyPhoneGroup(input));
+  if (hit) return hit;
+  // 只传分组名：该分组下此平台只有一个账号时才能唯一确定
+  const inGroup = rows.filter((r) => recordGroupOf(r) === input);
+  return inGroup.length === 1 ? inGroup[0] : null;
+}
+
+function resolveKey(name, platform) {
+  const rec = findRecord(name, platform);
+  return rec ? identity().recordAccountKeyOf(rec) : String(name || "");
+}
+
 function accountDir(group, platform) {
-  return path.join(baseDir(), safeSeg(group), safeSeg(platform));
+  return path.join(baseDir(), safeSeg(resolveKey(group, platform)), safeSeg(platform));
+}
+
+/** 合并两份 daily：同一天字段取并集，目标已有的值优先 */
+function mergeDailyObjects(target, extra) {
+  const out = { ...target };
+  for (const [date, snap] of Object.entries(extra || {})) {
+    const cur = out[date] || {};
+    const merged = { ...cur };
+    for (const [k, v] of Object.entries(snap || {})) {
+      if (merged[k] == null && v != null) merged[k] = v;
+    }
+    out[date] = merged;
+  }
+  return out;
+}
+
+/**
+ * 把旧的按分组名 / phone 存的目录合并进账号主键目录。
+ * 被合并的旧目录移到 data-stats/_legacy/ 下保留，不删除。
+ */
+function migrateLegacyDirs() {
+  const root = baseDir();
+  if (!fs.existsSync(root)) return;
+  for (const dirName of fs.readdirSync(root)) {
+    if (dirName.startsWith("_")) continue;
+    const gDir = path.join(root, dirName);
+    if (!fs.statSync(gDir).isDirectory()) continue;
+    for (const platform of fs.readdirSync(gDir)) {
+      const pDir = path.join(gDir, platform);
+      if (!fs.statSync(pDir).isDirectory()) continue;
+      const key = safeSeg(resolveKey(dirName, platform));
+      if (key === dirName) continue;
+      const dest = path.join(root, key, platform);
+      try {
+        const fromDaily = readJson(path.join(pDir, "daily.json"), {});
+        const toDaily = readJson(path.join(dest, "daily.json"), {});
+        writeJson(path.join(dest, "daily.json"), mergeDailyObjects(toDaily, fromDaily));
+        const fromMeta = readJson(path.join(pDir, "meta.json"), {});
+        const toMeta = readJson(path.join(dest, "meta.json"), {});
+        if (!fs.existsSync(path.join(dest, "meta.json")) ||
+            (fromMeta.lastCollectAt || 0) > (toMeta.lastCollectAt || 0)) {
+          writeJson(path.join(dest, "meta.json"), { ...toMeta, ...fromMeta });
+          if (fs.existsSync(path.join(pDir, "works.json"))) {
+            fs.copyFileSync(path.join(pDir, "works.json"), path.join(dest, "works.json"));
+          }
+        } else if (!fs.existsSync(path.join(dest, "works.json")) &&
+                   fs.existsSync(path.join(pDir, "works.json"))) {
+          fs.copyFileSync(path.join(pDir, "works.json"), path.join(dest, "works.json"));
+        }
+        const legacy = path.join(root, "_legacy", `${dirName}`, platform);
+        fs.mkdirSync(path.dirname(legacy), { recursive: true });
+        fs.renameSync(pDir, fs.existsSync(legacy) ? `${legacy}-${Date.now()}` : legacy);
+      } catch (e) {
+        console.warn("[data-stats] 合并旧目录失败:", dirName, platform, e && e.message);
+      }
+    }
+    try {
+      if (fs.readdirSync(gDir).length === 0) fs.rmdirSync(gDir);
+    } catch (_) {}
+  }
 }
 
 function readJson(file, fallback) {
@@ -201,14 +308,21 @@ function listAccounts() {
   const out = [];
   const root = baseDir();
   if (!fs.existsSync(root)) return out;
+  migrateLegacyDirs();
   for (const group of fs.readdirSync(root)) {
+    if (group.startsWith("_")) continue;
     const gDir = path.join(root, group);
     if (!fs.statSync(gDir).isDirectory()) continue;
     for (const platform of fs.readdirSync(gDir)) {
       const pDir = path.join(gDir, platform);
       if (!fs.statSync(pDir).isDirectory()) continue;
+      const rec = findRecord(group, platform);
+      const { recordGroupOf, recordAccountNameOf } = identity();
       out.push({
-        group,
+        // group 保持为分组名（表格按分组展示、点击进入分组页）；key 为存储主键
+        group: rec ? recordGroupOf(rec) : group,
+        accountName: rec ? recordAccountNameOf(rec) : group,
+        key: group,
         platform,
         meta: readJson(path.join(pDir, "meta.json"), {}),
       });
@@ -217,22 +331,44 @@ function listAccounts() {
   return out;
 }
 
-/** 全账号按日聚合（所有账号总览页用）；accounts 附最新快照供平台分布/分组表使用 */
+/** 单账号 daily → 按日期升序、缺失指标沿用前一天的值（未采集的天不算 0） */
+function filledDaily(daily, dates) {
+  const own = Object.keys(daily).sort();
+  if (!own.length) return {};
+  const first = own[0];
+  const out = {};
+  const carry = {};
+  for (const date of dates) {
+    if (date < first) continue;
+    const snap = daily[date] || {};
+    for (const k of METRIC_KEYS) {
+      const v = snap[k];
+      if (v != null && Number.isFinite(Number(v))) carry[k] = Number(v);
+    }
+    out[date] = { ...carry };
+  }
+  return out;
+}
+
+/** 全账号按日聚合（所有账号总览页用）；accounts 附最新快照与补齐后的 daily */
 function readOverview() {
+  const list = listAccounts();
+  const raw = list.map((acc) => readDaily(acc.key, acc.platform));
+  const dateSet = new Set();
+  raw.forEach((d) => Object.keys(d).forEach((k) => dateSet.add(k)));
+  const dates = [...dateSet].sort();
   const merged = {};
-  const accounts = listAccounts().map((acc) => {
-    const daily = readDaily(acc.group, acc.platform);
-    const dates = Object.keys(daily).sort();
-    const latest = dates.length ? daily[dates[dates.length - 1]] : null;
+  const accounts = list.map((acc, i) => {
+    const daily = filledDaily(raw[i], dates);
+    const ds = Object.keys(daily);
+    const latest = ds.length ? daily[ds[ds.length - 1]] : null;
     for (const [date, snap] of Object.entries(daily)) {
       if (!merged[date]) {
         merged[date] = { fans: 0, plays: 0, likes: 0, comments: 0, favorites: 0, shares: 0 };
       }
-      for (const k of METRIC_KEYS) {
-        merged[date][k] += Number(snap[k]) || 0;
-      }
+      for (const k of METRIC_KEYS) merged[date][k] += Number(snap[k]) || 0;
     }
-    return { ...acc, latest };
+    return { ...acc, latest, daily };
   });
   return { daily: merged, accounts };
 }

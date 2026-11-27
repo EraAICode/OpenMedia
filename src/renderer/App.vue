@@ -11,6 +11,9 @@
 
 <script setup>
 import CHeader from "./components/title";
+import { startAutoStatsSync } from "@/utils/autoStatsSync";
+
+startAutoStatsSync();
 </script>
 
 <style>

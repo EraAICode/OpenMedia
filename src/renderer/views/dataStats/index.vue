@@ -1,9 +1,10 @@
 <template>
   <div class="data-stats-page">
     <div class="page-head">
-      <h2 class="page-title">所有账号</h2>
+      <h2 class="page-title">数据大屏</h2>
       <div class="head-actions">
         <span v-if="progressText" class="progress-text">{{ progressText }}</span>
+        <span v-else class="progress-text">{{ autoText }}</span>
         <el-button size="small" icon="el-icon-document" @click="openLogs">
           拉取记录
         </el-button>
@@ -19,15 +20,7 @@
       </div>
       <collect-log-dialog :visible.sync="logVisible" :logs="logs" />
     </div>
-    <stats-overview :rows="rows" />
-    <div class="platform-card">
-      <div class="card-head">
-        <span class="card-title">平台数据分布</span>
-        <span class="card-tip">番茄视频、掘金不参与统计</span>
-      </div>
-      <platform-bar-chart v-if="platformRows.length" :rows="platformRows" />
-      <div v-else class="card-empty">暂无数据，点击右上角「同步全部数据」</div>
-    </div>
+    <fans-dashboard :accounts="accounts" />
     <div class="platform-card">
       <div class="card-head">
         <span class="card-title">分组统计</span>
@@ -39,11 +32,11 @@
 </template>
 
 <script>
-import StatsOverview from "./components/StatsOverview.vue";
-import PlatformBarChart from "./components/PlatformBarChart.vue";
+import FansDashboard from "./components/FansDashboard.vue";
 import GroupStatsTable from "./components/GroupStatsTable.vue";
 import CollectLogDialog from "./components/CollectLogDialog.vue";
 import { dailyToRows } from "./statsUtils";
+import { AUTO_SYNC_STALE_MS, isAutoSyncRunning } from "@/utils/autoStatsSync";
 import {
   buildCollectAccounts,
   collectAccounts,
@@ -54,7 +47,7 @@ import {
 
 export default {
   name: "DataStatsAll",
-  components: { StatsOverview, PlatformBarChart, GroupStatsTable, CollectLogDialog },
+  components: { FansDashboard, GroupStatsTable, CollectLogDialog },
   data() {
     return {
       overview: { daily: {}, accounts: [] },
@@ -62,9 +55,21 @@ export default {
       progressText: "",
       logVisible: false,
       logs: [],
+      autoRunning: isAutoSyncRunning(),
+      nowTick: Date.now(),
     };
   },
   computed: {
+    autoText() {
+      if (this.autoRunning) return "自动同步中…";
+      const ts = this.accounts.map((a) => (a.meta && a.meta.lastCollectAt) || 0);
+      const last = ts.length ? Math.max(...ts) : 0;
+      const every = Math.round(AUTO_SYNC_STALE_MS / 3600000);
+      if (!last) return `每 ${every} 小时自动同步`;
+      const m = Math.round((this.nowTick - last) / 60000);
+      const ago = m < 1 ? "刚刚" : m < 60 ? `${m} 分钟前` : `${Math.round(m / 60)} 小时前`;
+      return `最近同步 ${ago} · 每 ${every} 小时自动同步`;
+    },
     rows() {
       return dailyToRows(this.overview.daily);
     },
@@ -99,7 +104,17 @@ export default {
       }`;
     });
   },
+  mounted() {
+    this._onAuto = (e) => {
+      this.autoRunning = e.detail && e.detail.status === "running";
+      if (!this.autoRunning) this.refresh();
+    };
+    window.addEventListener("stats-auto-sync", this._onAuto);
+    this._tick = setInterval(() => (this.nowTick = Date.now()), 60000);
+  },
   beforeDestroy() {
+    window.removeEventListener("stats-auto-sync", this._onAuto);
+    clearInterval(this._tick);
     if (this._unsubProgress) this._unsubProgress();
   },
   methods: {

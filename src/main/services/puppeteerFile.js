@@ -174,6 +174,9 @@ let _lastXhsRealChromeBrowser = null;
 let _lastXhsRealChromePid = null;
 
 export function hasActivePublishTasks() {
+  for (const w of openPublishWindows) {
+    if (!w || w.isDestroyed()) openPublishWindows.delete(w);
+  }
   return (
     puppeteerTaskRuntime.isBusy() ||
     puppeteerTaskRuntime.getQueueSize() > 0 ||
@@ -680,6 +683,8 @@ async function doUpload(data, transport, queueDone, runtimeTask) {
       });
       activeWin = win;
       openPublishWindows.add(win);
+      // 页面加载前窗口就被关（加载失败重试等）时也要移出，否则退出时一直误报“正在发布”
+      win.once("closed", () => openPublishWindows.delete(win));
       page = await pie.getPage(browser, win);
       activePage = page;
 

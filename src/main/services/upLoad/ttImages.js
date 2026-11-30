@@ -128,8 +128,58 @@ export default async function ttImagePost(page, data, window, event) {
     if (data.data && data.data.music) warnings.push("微头条不支持背景音乐，已忽略");
 
     const urlBefore = readPageUrl(page);
-    if (!(await mouseClickText(page, submitText, "button"))) throw new Error(`未找到${submitText}按钮`);
+    const btnState = await page.evaluate((t) => {
+      const b = [...document.querySelectorAll("button")].find((x) => (x.innerText || "").trim() === t && x.offsetParent);
+      return b ? { disabled: b.disabled, cls: String(b.className).slice(0, 80) } : null;
+    }, submitText);
+    console.log("[tt-images] 提交按钮状态：", JSON.stringify(btnState));
+    // 提交用按钮自身 click：2026-11-30 实测鼠标坐标点击「发布」不触发提交，DOM click 立即提示「发布成功！」
+    const submitVia = await page.evaluate((t) => {
+      const b = [...document.querySelectorAll("button")].find((x) => (x.innerText || "").trim() === t && x.offsetParent);
+      if (!b) return "";
+      b.scrollIntoView({ block: "center" });
+      b.click();
+      return "dom-click";
+    }, submitText);
+    if (!submitVia) throw new Error(`未找到${submitText}按钮`);
     console.log(isDraftMode ? "✅ 头条微头条已点击存草稿" : "✅ 头条微头条已触发发布");
+    // 点击后观察最多 30 秒：出现确认框就点确认；出现「发布成功」或编辑器被清空即视为已发出
+    if (!isDraftMode) {
+      let lastHint = "";
+      for (let i = 0; i < 15; i++) {
+        await sleep(2000);
+        const st = await page
+          .evaluate(() => {
+            const vis = (e) => e && e.offsetParent !== null;
+            const confirm = [...document.querySelectorAll("button")].find(
+              (b) => vis(b) && /^(确定|确认|确认发布|继续发布|仍要发布|发布)$/.test((b.innerText || "").trim()) && b.closest("[class*=modal],[class*=dialog],[role=dialog]")
+            );
+            let clicked = "";
+            if (confirm) {
+              clicked = confirm.innerText.trim();
+              confirm.click();
+            }
+            const toasts = [...document.querySelectorAll("[class*=toast],[class*=message],[class*=Message],[class*=notice],[role=alert]")]
+              .filter(vis)
+              .map((e) => (e.innerText || "").trim())
+              .filter(Boolean)
+              .join(" / ")
+              .slice(0, 200);
+            const imgs = document.querySelectorAll(".upload-list .img-box-item").length;
+            const text = ((document.querySelector(".ProseMirror") || {}).innerText || "").replace(/\s+/g, "").length;
+            return { clicked, toasts, imgs, text, url: location.href, body: (document.body.innerText || "").includes("发布成功") };
+          })
+          .catch(() => null);
+        if (!st) break;
+        const hint = JSON.stringify(st);
+        if (hint !== lastHint) console.log("[tt-images] 发布后页面：", hint);
+        lastHint = hint;
+        if (st.body || st.url !== urlBefore || (st.imgs === 0 && st.text === 0)) {
+          console.log("[tt-images] 已确认发出（成功提示/跳转/编辑器已清空）");
+          break;
+        }
+      }
+    }
     await replyPublishOutcome({
       page,
       data,

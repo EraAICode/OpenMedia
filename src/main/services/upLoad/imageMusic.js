@@ -8,9 +8,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export function parseMusicSpec(raw) {
   const s = String(raw || "").trim();
   if (!s) return null;
-  const [title, artist = ""] = s.split("|").map((x) => x.trim());
+  // 「歌名|歌手|搜索词」：搜索词可选（完整歌名搜不到原曲时用短词搜，再按歌名歌手核对）
+  const [title, artist = "", query = ""] = s.split("|").map((x) => x.trim());
   if (!title) return null;
-  return { title, artist };
+  return query ? { title, artist, query } : { title, artist };
 }
 
 export function normalizeMusicText(t) {
@@ -34,7 +35,7 @@ export async function pickMusicFromDrawer(page, { drawer, search, music, addText
     set.call(e, "");
     e.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await page.keyboard.type(music.title, { delay: 40 });
+  await page.keyboard.type(music.query || music.title, { delay: 40 });
   await page.keyboard.press("Enter");
   await sleep(3000);
 

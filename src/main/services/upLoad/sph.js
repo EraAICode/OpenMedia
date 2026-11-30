@@ -565,6 +565,10 @@ async function fallbackLinkFailureToDraft(page, data, window, event, error) {
 }
 
 export default async function (page, data, window, event, onFinish) {
+  if (data.data && Array.isArray(data.data.images) && data.data.images.length) {
+    const { default: sphImagePost } = await import("./sphImages.js");
+    return sphImagePost(page, data, window, event);
+  }
   const isDraftMode =
     data.publishMode === "draft" || data.publishToDraft === true;
 

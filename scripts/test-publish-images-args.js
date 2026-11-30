@@ -47,6 +47,7 @@ assert.ok(!resolvePublishImages(path.join(dir, "note.txt")).ok, "非图片报错
 assert.deepStrictEqual(parseMusicSpec("大鱼(纯音乐)|周深"), { title: "大鱼(纯音乐)", artist: "周深" });
 assert.deepStrictEqual(parseMusicSpec("只有歌名"), { title: "只有歌名", artist: "" });
 assert.strictEqual(parseMusicSpec(""), null);
+assert.deepStrictEqual(parseMusicSpec("More of My Time (Lofi)|Muspace Lofi|More of My Time"), { title: "More of My Time (Lofi)", artist: "Muspace Lofi", query: "More of My Time" });
 assert.strictEqual(normalizeMusicText("简单的喜悦 - Simple Pleasures"), normalizeMusicText("简单的喜悦-SimplePleasures"));
 
 console.log("test-publish-images-args passed");

@@ -14,6 +14,8 @@ export default {
   视频号: {
     index: "https://channels.weixin.qq.com/platform",
     upload: "https://channels.weixin.qq.com/platform/post/create",
+    // 图文（发表动态，--images）
+    imageUpload: "https://channels.weixin.qq.com/platform/post/finderNewLifeCreate",
     useragent:
       "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/86.0.4240.198 Safari/537.36 MicroMessenger/7.0.20.1781(0x6700143B) NetType/WIFI MiniProgramEnv/Windows WindowsWechat/WMPF",
     listIndex: "https://channels.weixin.qq.com/platform/post/list",

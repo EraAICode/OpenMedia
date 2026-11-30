@@ -30,6 +30,8 @@ export function parsePublishArgs(subArgv) {
   const out = {
     platform: null,
     file: null,
+    images: null,
+    music: "",
     phone: null,
     partition: null,
     title: null,
@@ -59,6 +61,12 @@ export function parsePublishArgs(subArgv) {
       out.platform = args[++i];
     } else if (a === "--file" || a === "-f") {
       out.file = args[++i];
+    } else if (a === "--images") {
+      // 图文：图片目录，或用换行/逗号分隔的图片路径列表（按顺序上传）
+      out.images = String(args[++i] || "").trim() || null;
+    } else if (a === "--music") {
+      // 图文背景音乐：「歌名」或「歌名|歌手」，按平台曲库搜索后精确匹配
+      out.music = String(args[++i] || "").trim();
     } else if (a === "--phone") {
       out.phone = args[++i];
     } else if (a === "--partition") {
@@ -202,11 +210,14 @@ export function parsePublishArgs(subArgv) {
     out.sphLinkValue = null;
   }
 
-  if (!out.file && !out.dir) {
+  if (out.images && (out.file || out.dir)) {
+    return { ok: false, error: "--images 不能和 --file / --dir 同时使用" };
+  }
+  if (!out.file && !out.dir && !out.images) {
     return {
       ok: false,
       error:
-        "缺少 --file（或 -f）视频文件路径，或 --dir + --config 批量目录模式",
+        "缺少 --file（或 -f）视频文件路径，或 --images 图文图片，或 --dir + --config 批量目录模式",
     };
   }
   if (out.file && out.dir) {
@@ -338,6 +349,11 @@ export function publishBodyToArgv(body) {
 
   pushPair(["platform", "p"], "-p");
   pushPair(["file", "f"], "-f");
+  const images = pickBodyValue(body, ["images"]);
+  if (images != null) {
+    argv.push("--images", Array.isArray(images) ? images.map(String).join("\n") : String(images));
+  }
+  pushPair(["music"], "--music");
   pushPair(["phone"], "--phone");
   pushPair(["partition"], "--partition");
   pushPair(["title", "t"], "-t");
@@ -408,6 +424,8 @@ export function parsePublishRequest(body) {
 
 const SHARED_PUBLISH_BODY_KEYS = [
   "file",
+  "images",
+  "music",
   "f",
   "title",
   "t",
@@ -659,6 +677,8 @@ export function publishHelpText() {
 选项:
   -p, --platform <id>   平台：dy|抖音、tt|头条、ks|快手、blbl|哔哩哔哩、bjh|百家号、sph|视频号、xhs|小红书、fqsp|番茄视频
   -f, --file <path>     本地视频文件路径，或 http(s) 远程视频 URL（远程会先下载到临时目录，发布结束后自动删除）
+      --images <dir|列表>  图文发布：图片目录（按文件名排序）或换行/逗号分隔的图片路径；与 -f 二选一。支持快手、视频号、哔哩哔哩、头条
+      --music <歌名|歌手>  图文背景音乐（快手、视频号）：按平台曲库搜索，歌名与歌手都匹配才选用，找不到则不加音乐并在结果里提示
       --dir <path>          [batch] video directory path; must be paired with --config
       --config <path>       [batch] xlsx 声明文件（列：文件名/标题/简介/标签/视频号短标题/创作声明）
       --cs, --creative-statement <val>  creative statement value for single-file mode.

@@ -713,6 +713,10 @@ async function openToutiaoCoverDialog(page) {
 }
 
 export default async function (page, data, window, event) {
+  if (data.data && Array.isArray(data.data.images) && data.data.images.length) {
+    const { default: ttImagePost } = await import("./ttImages.js");
+    return ttImagePost(page, data, window, event);
+  }
   const isDraftMode =
     data.publishMode === "draft" || data.publishToDraft === true;
   let hasTagSelector = false;

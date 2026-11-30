@@ -585,6 +585,10 @@ async function ensureKsDownloadDisabled(page) {
 }
 
 export default async function (page, data, window, event) {
+  if (data.data && Array.isArray(data.data.images) && data.data.images.length) {
+    const { default: ksImagePost } = await import("./ksImages.js");
+    return ksImagePost(page, data, window, event);
+  }
   const isDraftMode =
     data.publishMode === "draft" || data.publishToDraft === true;
   const submitText = isDraftMode ? "取消" : "发布";

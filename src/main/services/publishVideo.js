@@ -50,6 +50,33 @@ function fileStemFromSource(source) {
   return i > 0 ? base.slice(0, i) : base;
 }
 
+const IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
+
+/**
+ * 解析图文图片：目录（按文件名自然排序）或换行/逗号分隔的路径列表。
+ * @returns {{ ok: true, images: string[] } | { ok: false, message: string }}
+ */
+export function resolvePublishImages(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return { ok: false, message: "--images 为空" };
+  let list = [];
+  if (fs.existsSync(text) && fs.statSync(text).isDirectory()) {
+    list = fs
+      .readdirSync(text)
+      .filter((f) => IMAGE_EXT.test(f) && !f.startsWith("."))
+      .sort((a, b) => a.localeCompare(b, "zh-CN", { numeric: true }))
+      .map((f) => path.join(text, f));
+  } else {
+    list = text.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).map((x) => path.resolve(x));
+  }
+  if (!list.length) return { ok: false, message: `--images 未找到图片：${text}` };
+  const missing = list.filter((f) => !fs.existsSync(f) || !fs.statSync(f).isFile());
+  if (missing.length) return { ok: false, message: `图片不存在：${missing.slice(0, 3).join("，")}` };
+  const bad = list.filter((f) => !IMAGE_EXT.test(f));
+  if (bad.length) return { ok: false, message: `仅支持 jpg/png/webp 图片：${bad.slice(0, 3).join("，")}` };
+  return { ok: true, images: list };
+}
+
 function todayYmd() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, "0");
@@ -104,7 +131,16 @@ export async function runSingleFilePublish(
     };
   }
 
-  const sourceFile = String(v.file || "").trim();
+  let images = null;
+  if (v.images) {
+    if (!cfg.imageUpload) {
+      return { exitCode: 2, status: "failed", message: `${v.platform} 暂不支持图文发布` };
+    }
+    const r = resolvePublishImages(v.images);
+    if (!r.ok) return { exitCode: 2, status: "failed", message: r.message };
+    images = r.images;
+  }
+  const sourceFile = images ? images[0] : String(v.file || "").trim();
   const stem = fileStemFromSource(sourceFile);
   const metadata = normalizeVideoMetadata(v, v.platform);
   const bookName = (v.bookName && String(v.bookName).trim()) || stem;
@@ -121,7 +157,9 @@ export async function runSingleFilePublish(
   const deferRemoteDownload =
     !fileContext && v.publishAt && isRemotePublishFile(sourceFile);
 
-  if (fileContext) {
+  if (images) {
+    resolvedFile = images[0];
+  } else if (fileContext) {
     resolvedFile = fileContext.resolvedFile;
   } else if (!deferRemoteDownload) {
     try {
@@ -148,6 +186,7 @@ export async function runSingleFilePublish(
         metadata,
         bookName,
         coverPath,
+        images,
       },
       options
     );
@@ -159,7 +198,7 @@ export async function runSingleFilePublish(
 async function runSingleFilePublishInner(
   v,
   cfg,
-  { sourceFile, resolvedFile, stem, metadata, bookName, coverPath = "" },
+  { sourceFile, resolvedFile, stem, metadata, bookName, coverPath = "", images = null },
   options = {}
 ) {
   // 新分组模型：CLI/HTTP 传入的 partition 可能仍按历史「phone 前缀」规则拼出，
@@ -193,8 +232,9 @@ async function runSingleFilePublishInner(
       coverPath,
       noDownload: v.noDownload === true,
       collection: v.collection || "",
+      ...(images ? { images, music: String(v.music || "").trim() } : {}),
     },
-    url: cfg.upload,
+    url: images ? cfg.imageUpload : cfg.upload,
     show: v.show,
     mmCliSuppressWindow: false,
     publishMode: effectivePublishMode.publishMode,
@@ -519,7 +559,9 @@ export async function runMultiPlatformPublish(parsedList) {
 
   const sourceFile = String(parsedList[0].file || "").trim();
   const allScheduled = parsedList.every((item) => item.publishAt);
-  const deferRemoteDownload = allScheduled && isRemotePublishFile(sourceFile);
+  // 图文不下载视频：各平台在 runSingleFilePublish 里各自解析 --images
+  const deferRemoteDownload =
+    Boolean(parsedList[0].images) || (allScheduled && isRemotePublishFile(sourceFile));
 
   let cleanupDownload = null;
   let fileContext = null;

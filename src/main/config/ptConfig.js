@@ -36,6 +36,8 @@ export default {
   头条: {
     index: "https://mp.toutiao.com/profile_v4/index",
     upload: "https://mp.toutiao.com/profile_v4/xigua/upload-video",
+    // 图文以微头条发布（--images）
+    imageUpload: "https://mp.toutiao.com/profile_v4/weitoutiao/publish",
     useragent:
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",
     listIndex: "https://mp.toutiao.com/profile_v4/manage/content/all",
@@ -43,6 +45,8 @@ export default {
   快手: {
     index: "https://cp.kuaishou.com/profile",
     upload: "https://cp.kuaishou.com/article/publish/video?tabType=1",
+    // 图文发布页（--images）
+    imageUpload: "https://cp.kuaishou.com/article/publish/video?tabType=2",
     useragent:
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",
     listIndex: "https://cp.kuaishou.com/article/manage/video",

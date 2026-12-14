@@ -176,22 +176,10 @@ async function uploadSphCustomCover(page, coverPath) {
     return img ? img.src : "";
   });
 
-  const opened = await page.evaluate(() => {
-    const app = document.querySelector("wujie-app.wujie_iframe");
-    const root = app && app.shadowRoot;
-    if (!root) return false;
-    const slot =
-      root.querySelector(".vertical-cover-wrap") ||
-      root.querySelector(".cover-preview-wrap");
-    if (!slot) return false;
-    slot.click();
-    return true;
-  });
-  if (!opened) throw new Error("未找到视频号封面编辑入口（.vertical-cover-wrap）");
-
-  // 等「编辑封面」弹窗可见
-  await page.waitForFunction(
-    () => {
+  // 打开「编辑封面」弹窗：视频刚出现「删除」标签时后台可能仍在抽帧转码，封面槽位短暂不可点；
+  // 先滚动回可视区再点击，并重试最多 6 轮 × 10s（共 60s），彻底根治偶发 Waiting failed: 15000ms exceeded。
+  const isCoverDialogOpen = () =>
+    page.evaluate(() => {
       const app = document.querySelector("wujie-app.wujie_iframe");
       const root = app && app.shadowRoot;
       if (!root) return false;
@@ -201,9 +189,46 @@ async function uploadSphCustomCover(page, coverPath) {
         if (/编辑封面|编辑个人主页卡片|个人主页卡片/.test(t) && r.width > 0) return true;
       }
       return false;
-    },
-    { timeout: 15000 }
-  );
+    });
+
+  let dialogOpened = false;
+  let lastClickFound = false;
+  for (let attempt = 1; attempt <= 6 && !dialogOpened; attempt++) {
+    lastClickFound = await page.evaluate(() => {
+      const app = document.querySelector("wujie-app.wujie_iframe");
+      const root = app && app.shadowRoot;
+      if (!root) return false;
+      const slot =
+        root.querySelector(".vertical-cover-wrap .edit-btn") ||
+        root.querySelector(".vertical-cover-wrap") ||
+        root.querySelector(".cover-preview-wrap");
+      if (!slot) return false;
+      slot.scrollIntoView({ block: "center", inline: "center" });
+      slot.click();
+      return true;
+    });
+    if (!lastClickFound) {
+      if (attempt < 6) {
+        await page.waitForTimeout(2000);
+        continue;
+      }
+      throw new Error("未找到视频号封面编辑入口（.vertical-cover-wrap）");
+    }
+    const deadline = Date.now() + 10000;
+    while (Date.now() < deadline) {
+      await page.waitForTimeout(500);
+      if (await isCoverDialogOpen().catch(() => false)) {
+        dialogOpened = true;
+        break;
+      }
+    }
+    if (!dialogOpened && attempt < 6) {
+      console.warn(`[sph] 封面弹窗第 ${attempt} 次点击未弹出（视频可能仍在生成封面帧），重试`);
+    }
+  }
+  if (!dialogOpened) {
+    throw new Error("等待视频号「编辑封面」弹窗超时（60s，可能视频仍在转码或页面改版）");
+  }
   await page.waitForTimeout(1200);
 
   // 切到「上传封面」
@@ -532,7 +557,24 @@ async function waitSphUploadProcessing(page) {
     2000,
     "等待视频处理超时（未出现「删除」标签）"
   );
-  await page.waitForTimeout(2000);
+  // 「删除」标签出现后，大视频（80MB+）后台仍需数秒至数十秒完成转码抽帧，期间发表/封面按钮置灰；
+  // 额外等待发表按钮解除 disabled（最多 60s，未解除不阻断，交给后续步骤重试）
+  const readyDeadline = Date.now() + 60000;
+  while (Date.now() < readyDeadline) {
+    const ready = await page
+      .evaluate(() => {
+        const root = document.querySelector("wujie-app.wujie_iframe")?.shadowRoot;
+        if (!root) return false;
+        const btn = root.querySelector(".form-btns>div:last-child button");
+        if (!btn) return false;
+        const cls = String(btn.className || "");
+        return !btn.disabled && btn.getAttribute("aria-disabled") !== "true" && !/disabled/i.test(cls);
+      })
+      .catch(() => false);
+    if (ready) break;
+    await page.waitForTimeout(1500).catch(() => {});
+  }
+  await page.waitForTimeout(1500);
 }
 
 async function fallbackLinkFailureToDraft(page, data, window, event, error) {
@@ -577,25 +619,32 @@ export default async function (page, data, window, event, onFinish) {
   try {
     const sel = 'wujie-app.wujie_iframe >>> input[type="file"]';
 
-    // `>>>` 穿透在隐藏窗口里时灵时不灵（页面已渲染却 5 分钟找不到）；
-    // 先直接进 wujie 影子树找视频 input（每秒一次、最多 60s），找不到再退回原写法
+    // `>>>` 穿透在隐藏窗口里时灵时不灵，且 wujie 微前端偶发首次白屏未挂载；
+    // 分 3 轮 × 25s 直接查 shadowRoot，前两轮未挂载时自动刷新页面恢复，避免白屏死等 5 分钟
     let uploadInput = null;
-    for (let i = 0; i < 60 && !uploadInput; i++) {
-      const h = await page
-        .evaluateHandle(() => {
-          const root = document.querySelector("wujie-app.wujie_iframe")?.shadowRoot;
-          if (!root) return null;
-          const ins = [...root.querySelectorAll('input[type="file"]')];
-          return ins.find((x) => /video/.test(x.accept || "")) || ins[0] || null;
-        })
-        .catch(() => null);
-      uploadInput = h && h.asElement ? h.asElement() : null;
-      if (!uploadInput) await page.waitForTimeout(1000);
+    for (let round = 1; round <= 3 && !uploadInput; round++) {
+      for (let i = 0; i < 25 && !uploadInput; i++) {
+        const h = await page
+          .evaluateHandle(() => {
+            const root = document.querySelector("wujie-app.wujie_iframe")?.shadowRoot;
+            if (!root) return null;
+            const ins = [...root.querySelectorAll('input[type="file"]')];
+            return ins.find((x) => /video/.test(x.accept || "")) || ins[0] || null;
+          })
+          .catch(() => null);
+        uploadInput = h && h.asElement ? h.asElement() : null;
+        if (!uploadInput) await page.waitForTimeout(1000);
+      }
+      if (!uploadInput && round < 3) {
+        console.warn(`[sph] wujie 发布页第 ${round} 轮未挂载上传控件，自动刷新页面重试`);
+        await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => {});
+        await page.waitForTimeout(4000);
+      }
     }
     if (uploadInput) console.log("[sph] 已在 wujie 影子树内找到视频上传 input");
     else
       uploadInput = await page.waitForSelector(sel, {
-        timeout: WAIT_SELECTOR_APPEAR_MS,
+        timeout: 60000,
       });
     if (!uploadInput) throw new Error("上传 input 不存在");
     await uploadInput.uploadFile(path.resolve(data.filePath));

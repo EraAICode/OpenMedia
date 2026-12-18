@@ -298,6 +298,69 @@ async function uploadKsCustomCover(page, coverPath) {
   );
 }
 
+const KS_VERIFICATION_SIGNALS = [
+  "快手APP，扫码验证",
+  "打开快手App扫一扫",
+  "扫码验证",
+  "安全验证",
+  "滑动验证",
+  "滑块验证",
+  "人机验证",
+];
+
+export function matchKsVerificationModalText(text) {
+  const s = String(text || "");
+  for (const kw of KS_VERIFICATION_SIGNALS) {
+    if (s.includes(kw)) return kw;
+  }
+  return null;
+}
+
+export async function detectKsVerificationModal(page) {
+  try {
+    return await page.evaluate((signals) => {
+      const selectors = [
+        ".ant-modal",
+        '[role="dialog"]',
+        '[class*="modal" i]',
+        '[class*="dialog" i]',
+        '[class*="verify" i]',
+        '[class*="captcha" i]',
+      ];
+      const seen = new Set();
+      for (const sel of selectors) {
+        const nodes = document.querySelectorAll(sel);
+        for (const el of nodes) {
+          if (seen.has(el)) continue;
+          seen.add(el);
+          const style = window.getComputedStyle(el);
+          if (style.display === "none" || style.visibility === "hidden") {
+            continue;
+          }
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) continue;
+          const txt = String(el.innerText || el.textContent || "");
+          for (const kw of signals) {
+            if (txt.includes(kw)) return kw;
+          }
+        }
+      }
+      return null;
+    }, KS_VERIFICATION_SIGNALS);
+  } catch (e) {
+    return null;
+  }
+}
+
+function createKsVerificationError(signal) {
+  const err = new Error(
+    `快手触发安全验证（${signal || "扫码验证"}），已停止自动重试，请打开 OpenMedia 快手窗口完成扫码验证后再试`
+  );
+  err.isVerificationModal = true;
+  err.verificationSignal = signal || "扫码验证";
+  return err;
+}
+
 /**
  * 关闭快手创作页的新手引导弹窗（「1/4 作品信息…下一步」等导览）。
  * 实测它会压在表单上方，声明下拉打开后会被它抢焦点/遮挡，导致选项等不到。
@@ -305,6 +368,11 @@ async function uploadKsCustomCover(page, coverPath) {
  */
 async function dismissKsGuideModals(page) {
   for (let round = 0; round < 6; round++) {
+    const verifySignal = await detectKsVerificationModal(page);
+    if (verifySignal) {
+      console.warn(`[ks] 检测到安全验证弹窗（${verifySignal}），跳过关闭引导弹窗`);
+      return;
+    }
     const clicked = await page.evaluate(() => {
       var norm = function (t) {
         return String(t || "").replace(/\s+/g, "").trim();
@@ -334,6 +402,10 @@ async function dismissKsGuideModals(page) {
 
 async function selectKsCreativeStatement(page, data) {
   await dismissKsGuideModals(page);
+  const preVerifySignal = await detectKsVerificationModal(page);
+  if (preVerifySignal) {
+    throw createKsVerificationError(preVerifySignal);
+  }
   const value = data.data && data.data.creativeStatement;
   console.log("[ks] creativeStatement 值 =", value);
   // 快手目前只支持 AI 生成 / 演绎情节 两个选项；其它值（含「无标注」）无对应选项，跳过即可。
@@ -410,6 +482,14 @@ async function selectKsCreativeStatement(page, data) {
   }
   console.log("[ks] 找到下拉触发器, label =", triggerInfo.matchedLabel);
 
+  // 先居中滚动触发器，避免被底部吸底栏遮挡
+  await page.evaluate((id) => {
+    const el = document.getElementById(id);
+    if (el && el.scrollIntoView) {
+      el.scrollIntoView({ block: "center", inline: "nearest" });
+    }
+  }, triggerInfo.id);
+
   // 用 puppeteer 真鼠标事件打开 dropdown（ant-design 走 mousedown）
   try {
     await page.click(`#${triggerInfo.id}`, { delay: 80 });
@@ -458,6 +538,10 @@ async function selectKsCreativeStatement(page, data) {
       candidates
     );
   } catch (e) {
+    const verifySignal = await detectKsVerificationModal(page);
+    if (verifySignal) {
+      throw createKsVerificationError(verifySignal);
+    }
     // 取证：把页面上所有下拉项的实际文案带出来，便于校准文案表（平台改文案时一眼定位）
     const titles = await page
       .evaluate(() => {
@@ -643,6 +727,23 @@ export default async function (page, data, window, event) {
     await selectKsCreativeStatement(page, data);
   } catch (e) {
     const detail = (e && e.message) || String(e);
+    if (e && e.isVerificationModal) {
+      console.error("❌ 快手触发安全验证，已停止自动重试:", detail);
+      await replyPublishFailure({
+        page,
+        data,
+        window,
+        event,
+        message: detail,
+        extraPayload: {
+          noRetry: true,
+          outcome: "verification_required",
+          needsAttention: true,
+        },
+        closeWindow: true,
+      });
+      return;
+    }
     if (statementRequested) {
       console.error("❌ 快手创作声明选择失败:", detail);
       await replyPublishFailure({
@@ -770,17 +871,41 @@ export default async function (page, data, window, event) {
   } catch (e) {
     // 失败瞬间截图留证（登录过期 / 风控弹窗 / 元素改版都能一眼看出）
     const detail = (e && e.message) || String(e);
+    const verifySignal =
+      (e && e.isVerificationModal && e.verificationSignal) ||
+      (await detectKsVerificationModal(page));
+    const isVerify = Boolean((e && e.isVerificationModal) || verifySignal);
+    const finalMsg = isVerify
+      ? (e && e.isVerificationModal
+          ? detail
+          : createKsVerificationError(verifySignal).message)
+      : productAttachmentPending
+        ? `快手挂车失败，已停止发布：${e && e.message ? e.message : "无法确认商品状态"}`
+        : detail.length > 200
+          ? `${detail.slice(0, 200)}…`
+          : detail;
     await replyPublishFailure({
       page,
       data,
       window,
       event,
-      message: productAttachmentPending
-        ? `快手挂车失败，已停止发布：${e && e.message ? e.message : "无法确认商品状态"}`
-        : detail.length > 200 ? `${detail.slice(0, 200)}…` : detail,
-      ...(productAttachmentPending ? {
-        extraPayload: { outcome: "product_link_failed", needsAttention: true },
-      } : {}),
+      message: finalMsg,
+      ...(isVerify
+        ? {
+            extraPayload: {
+              noRetry: true,
+              outcome: "verification_required",
+              needsAttention: true,
+            },
+          }
+        : productAttachmentPending
+          ? {
+              extraPayload: {
+                outcome: "product_link_failed",
+                needsAttention: true,
+              },
+            }
+          : {}),
     });
     console.error("❌ 发布失败", e);
   }

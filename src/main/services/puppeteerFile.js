@@ -1052,7 +1052,10 @@ async function doUpload(data, transport, queueDone, runtimeTask) {
           if (finished) return;
           console.log(`尝试${currentAttempt}执行平台逻辑失败:`, err);
           const failurePayload = err && err._mmUploadFailurePayload;
-          if (currentAttempt >= maxRetries) {
+          if (
+            currentAttempt >= maxRetries ||
+            (failurePayload && failurePayload.noRetry)
+          ) {
             await replyFailureWithShot({
               ...data,
               ...failurePayload,

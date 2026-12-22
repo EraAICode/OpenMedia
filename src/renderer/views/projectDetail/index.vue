@@ -163,7 +163,7 @@
         <div class="code-block">
           <div class="code-label">入口</div>
           <pre class="code-pre">
-matrixmedia cli &lt;子命令&gt; [选项]
+openmedia cli &lt;子命令&gt; [选项]
 electron . cli &lt;子命令&gt; [选项]   # 开发环境</pre
           >
         </div>
@@ -373,7 +373,7 @@ export default {
       telemetryLoaded: false,
       videoPlatforms,
       httpRoutes: [
-        { method: "GET", path: "/", desc: "返回 MatrixMedia API 欢迎页" },
+        { method: "GET", path: "/", desc: "返回本地 API 欢迎页" },
         {
           method: "GET",
           path: "/platforms",
@@ -388,6 +388,11 @@ export default {
           method: "POST",
           path: "/publish",
           desc: "发布视频到任意已支持平台；单平台传 platform，多平台传 platforms 数组",
+        },
+        {
+          method: "POST",
+          path: "/cli/publish",
+          desc: "供命令行在桌面端运行时复用同一发布服务执行任务",
         },
         {
           method: "GET",
@@ -592,20 +597,20 @@ export default {
   }
 }`,
       cliExamples: `# 抖音登录
-matrixmedia cli login -p dy --phone 13800138000
+openmedia cli login -p dy --phone 13800138000
 
 # 发布视频
-matrixmedia cli publish -p dy --phone 13800138000 -f /path/to/video.mp4 -t "标题"
+openmedia cli publish -p dy --phone 13800138000 -f /path/to/video.mp4 -t "标题"
 
 # 视频号商品上架并保存草稿
-matrixmedia cli publish -p sph --phone 13800138000 -f /path/to/video.mp4 -t "标题" --description "视频简介" --short-title "视频号短标题" --draft --sph-product-id 10000591263144
+openmedia cli publish -p sph --phone 13800138000 -f /path/to/video.mp4 -t "标题" --description "视频简介" --short-title "视频号短标题" --draft --sph-product-id 10000591263144
 
 # 发布掘金文章
-matrixmedia cli publish-article -p juejin --phone 13800138000 -t "文章标题" --file ./post.md
+openmedia cli publish-article -p juejin --phone 13800138000 -t "文章标题" --file ./post.md
 
 # 查看账号 / 历史（JSON）
-matrixmedia cli accounts --json
-matrixmedia cli history --json --days 7`,
+openmedia cli accounts --json
+openmedia cli history --json --days 7`,
       envRequirements: [
         { name: "Node.js", version: "≥ 16.x", desc: "推荐 18 LTS 或 20 LTS" },
         {
@@ -873,7 +878,7 @@ export default async function (page, data, window, event) {
       }
     },
     openGitHubRepo() {
-      window.open("https://github.com/hanliang97/MatrixMedia", "_blank");
+      window.open("https://github.com/EraAICode/OpenMedia", "_blank");
     },
   },
 };

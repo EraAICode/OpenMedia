@@ -33,9 +33,6 @@
           <el-button type="warning" plain @click="openFeatureWall"
             >问题与新需求</el-button
           >
-          <el-button type="warning" plain @click="openQQGroup"
-            >加入作者QQ群</el-button
-          >
           <el-button plain @click="openGitHubStar"
             >⭐ GitHub Star</el-button
           >
@@ -935,19 +932,10 @@ export default {
       this.loadRecords();
     },
     openFeatureWall() {
-      window.open(
-        "https://hanliang97.github.io/MatrixMedia/feature-wall",
-        "_blank"
-      );
-    },
-    openQQGroup() {
-      window.open(
-        "https://qm.qq.com/cgi-bin/qm/qr?k=NLsaKNd7gqbOeW_JXNg7bRreFtcLKXmp&jump_from=webapi&authKey=Nd/DrSrJWaH+Nip9gEIGse4LdHWpLkp8bVfcKwinOk4hI8XfNTDvGf/smQgZvWHT",
-        "_blank"
-      );
+      window.open("https://github.com/EraAICode/OpenMedia/issues", "_blank");
     },
     openGitHubStar() {
-      window.open("https://github.com/hanliang97/MatrixMedia", "_blank");
+      window.open("https://github.com/EraAICode/OpenMedia", "_blank");
     },
     selectVideoFile() {
       // 直接弹发布弹窗，弹窗内拖入区/点击选择视频；不再先弹系统文件框

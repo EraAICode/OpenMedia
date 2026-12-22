@@ -36,9 +36,9 @@ export interface RunCliOptions {
 }
 
 export const NOT_INSTALLED_MESSAGE =
-  '未找到 MatrixMedia（矩媒）桌面端。请先安装：' +
-  'https://github.com/hanliang97/MatrixMedia/releases （国内：https://gitee.com/gzlingyi_0/pubtw/releases ）。' +
-  '已安装但仍提示此错误时，可设置环境变量 MATRIXMEDIA_BIN 指向 matrixmedia 可执行文件。';
+  '未找到 OpenMedia 桌面端。请先安装：' +
+  'https://github.com/EraAICode/OpenMedia/releases 。' +
+  '已安装但仍提示此错误时，可设置环境变量 MATRIXMEDIA_BIN 指向 OpenMedia 可执行文件。';
 
 interface ResolvedCommand {
   command: string;

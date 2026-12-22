@@ -1,417 +1,217 @@
-<p align="center">
-  <img src="./lib/icons/icon.png" alt="MatrixMedia · 矩媒" width="128" />
-</p>
-
-<h1 align="center">矩媒 MatrixMedia</h1>
-
-> **自媒体 · 矩阵 · 批量** — 多平台视频矩阵发布与批量分发工具（Electron + CLI）
+<!-- openclaw-integrable: id=openmedia-cli version=1 platform=electron argv-marker=cli -->
 
 <p align="center">
-  <img src="./src/renderer/layout/components/Sidebar/ptcion/dy.png" alt="抖音" width="36" />&nbsp;&nbsp;
-  <img src="./src/renderer/layout/components/Sidebar/ptcion/ks.png" alt="快手" width="36" />&nbsp;&nbsp;
-  <img src="./src/renderer/layout/components/Sidebar/ptcion/bjh.png" alt="百家号" width="36" />&nbsp;&nbsp;
-  <img src="./src/renderer/layout/components/Sidebar/ptcion/blbl.jpeg" alt="哔哩哔哩" width="36" />&nbsp;&nbsp;
-  <img src="./src/renderer/layout/components/Sidebar/ptcion/tt.png" alt="头条号" width="36" />&nbsp;&nbsp;
-  <img src="./src/renderer/layout/components/Sidebar/ptcion/sph.png" alt="视频号" width="36" />&nbsp;&nbsp;
-  <img src="./src/renderer/layout/components/Sidebar/ptcion/xhs.png" alt="小红书" width="36" />
+  <img src="./lib/icons/icon.png" alt="OpenMedia Logo" width="120" />
 </p>
 
-## 官网
+<h1 align="center">OpenMedia</h1>
 
-[GitHub Pages · 矩媒官网](https://hanliang97.github.io/MatrixMedia/)
+<p align="center">
+  <strong>开源、本地优先的多平台自媒体矩阵发布与数据管理工具</strong><br />
+  Electron 桌面端 · CLI 命令行 · 内置 HTTP API · MCP Server · AI Agent 编排
+</p>
 
-## 软件下载地址
+<p align="center">
+  <img src="./src/renderer/layout/components/Sidebar/ptcion/dy.png" alt="抖音" width="32" />&nbsp;&nbsp;
+  <img src="./src/renderer/layout/components/Sidebar/ptcion/ks.png" alt="快手" width="32" />&nbsp;&nbsp;
+  <img src="./src/renderer/layout/components/Sidebar/ptcion/sph.png" alt="视频号" width="32" />&nbsp;&nbsp;
+  <img src="./src/renderer/layout/components/Sidebar/ptcion/xhs.png" alt="小红书" width="32" />&nbsp;&nbsp;
+  <img src="./src/renderer/layout/components/Sidebar/ptcion/blbl.jpeg" alt="哔哩哔哩" width="32" />&nbsp;&nbsp;
+  <img src="./src/renderer/layout/components/Sidebar/ptcion/bjh.png" alt="百家号" width="32" />&nbsp;&nbsp;
+  <img src="./src/renderer/layout/components/Sidebar/ptcion/tt.png" alt="头条号" width="32" />
+</p>
 
-- 国内 Gitee：[gitee.com/gzlingyi_0/pubtw/releases](https://gitee.com/gzlingyi_0/pubtw/releases/)
-- GitHub：[github.com/hanliang97/MatrixMedia/releases](https://github.com/hanliang97/MatrixMedia/releases)
+<p align="center">
+  <a href="./LICENSE"><img alt="License: GPL-2.0-only" src="https://img.shields.io/badge/license-GPL--2.0--only-blue.svg" /></a>
+  <img alt="Node.js 20" src="https://img.shields.io/badge/node-20-339933.svg" />
+  <img alt="Electron 24" src="https://img.shields.io/badge/electron-24-47848F.svg" />
+  <img alt="MCP Supported" src="https://img.shields.io/badge/MCP-10%20Tools-6d28d9.svg" />
+</p>
 
-## 工具使用文档
+---
 
-- 国内文档：[Gitee Wiki](https://gitee.com/gzlingyi_0/pubtw/wikis/pages?sort_id=14772656&doc_id=7335804)
-- 官网文档：[hanliang97.github.io/MatrixMedia](https://hanliang97.github.io/MatrixMedia/)
+**OpenMedia** 基于开源项目 [MatrixMedia（矩媒）](https://github.com/hanliang97/MatrixMedia)（v0.15.0，GPL-2.0-only）深度二次开发与持续演进，面向创作者、矩阵运营团队与 AI 自动化工作流。账号 Cookie、发布记录与统计快照**全部保存在本机**，支持 **GUI 图形界面、CLI 命令行、内置 HTTP API、MCP Server** 四种接入方式，开箱即用地对接主流 AI Agent 与编排框架。
 
-## 关键词（便于搜索）
+## 核心特性
 
-自媒体、自媒体矩阵、矩阵发布、矩阵运营、内容矩阵、视频矩阵、多平台矩阵、跨平台发布、批量发布、批量上传、批量分发、一键发布、多账号发布、多平台发布、本地视频发布、短视频矩阵、内容分发、账号矩阵、自动化发布、CLI 批量、命令行发布、无头发布、智能体编排、OpenClaw、MCP 发布、抖音矩阵、快手矩阵、小红书矩阵、百家号矩阵、哔哩哔哩矩阵、头条矩阵、视频号矩阵、番茄视频、番茄视频矩阵、MatrixMedia、矩媒、pubtw
+- **多平台一键分发**：支持 **8 个视频平台**自动发布（抖音、快手、视频号、小红书、哔哩哔哩、百家号、头条号、番茄视频）、**3 个平台图文发布**（快手、视频号、头条微头条，快手/视频号支持搜索曲库配乐）以及**掘金文章发布**。
+- **独立品牌与极简桌面 UI**：全新浅灰侧栏导航与卡片式极简主题（`om-theme`），`userData` 目录独立为 `OpenMedia`，与上游版数据完全隔离；支持 macOS `--background` 后台启动与命令行无感调用（`LSUIElement`，不进程序坞）。
+- **改版账号数据大屏**：按账号主键存储并自动去重归并，展示粉丝/点赞/浏览总量及今日、近 7 天、近 30 天增量、按平台堆叠每日净增柱状图、数据解读与分组账号卡片；默认每 30 分钟检查一次，超过 6 小时未同步的账号自动采集。
+- **同平台多账号并发与共用服务**：登录窗与任务队列均按账号分区（`persist:<accountKey><平台>`）独立管理，不同账号并发执行不互相阻塞；桌面端运行时，`cli publish` 自动通过 `POST /cli/publish` 复用同一进程服务，避免多进程争抢 Cookie 库。
+- **发布稳定性与风控增强**：
+  - 小红书支持**真实 Chrome 浏览器发布模式**（通过 `puppeteer-core` 驱动本机 Chrome，自动同步登录态）。
+  - B 站默认人工智能分区、组件级标签增删（规避键盘模拟吞字）、提交前标题回读校验与封面弹窗重试。
+  - 快手支持禁用下载终态校验、验证弹窗检测并停止无效重试（`noRetry`）。
+  - 视频号支持商品 / 小程序短剧 / 原生剧集挂载、空白页自动重载与封面弹窗超时修复。
+- **内置 AI 文案助手**：在「项目详情 → AI 设置」中配置任意 OpenAI 兼容接口（DeepSeek、通义千问、Kimi、OpenAI 等），在发布弹窗一键生成标题、简介与标签；API Key 经系统安全存储加密保存。
 
-## <strong>📺 [教程视频](https://www.bilibili.com/video/BV1fiX5BzEb7)</strong>
+## 界面预览
 
-自媒体矩阵发布工具（Electron）。支持图形界面与**命令行（CLI）**自动化，适合**批量**向多平台账号矩阵分发视频：
+> 以下截图均在完全隔离的演示环境中生成，所有账号名、数据与发布记录均为虚构示例，不包含任何真实个人或账号信息。
 
-- **支持平台**：Windows、macOS、CLI。
-- **CLI 登录**：目前支持**抖音**与**视频号**（终端二维码；抖音另支持 puppeteer 无头）。
-- **CLI 发布**：**8 个平台**已完整自动化——抖音、快手、百家号、哔哩哔哩、头条、视频号、小红书、番茄视频。`file` 支持本地路径或 `http(s)` 远程 URL（自动下载，上传后清理临时文件）。
-- **CLI 查询**：`cli accounts` 实时检测登录态，`cli history` 查看本机发布记录。
-- **CLI 评论互动**：`cli comments` 拉取已发布作品评论（抖音/快手/视频号），`cli comments-reply` 回复评论（默认 dry-run，`--execute` 真发，全程台账）。
-- **HTTP API**：GUI 启动后可通过 `POST http://127.0.0.1:30088/publish` 由其它程序触发发布（见 [docs/http-api.md](./docs/http-api.md) 或应用内「项目详情」页）。
+| 账号数据大屏 | 视频管理与发布记录 |
+| :---: | :---: |
+| ![账号数据大屏](./docs/screenshots/dashboard.png) | ![视频管理与发布记录](./docs/screenshots/video-manager.png) |
 
-便于脚本与智能体编排。GUI 打开后默认进入「**项目详情**」页，可查看 HTTP / MCP / CLI 接入说明。
+| 多平台发布弹窗 | 添加媒体账号（多账号分组） |
+| :---: | :---: |
+| ![多平台发布弹窗](./docs/screenshots/publish-modal.png) | ![添加媒体账号](./docs/screenshots/add-account.png) |
 
-<!-- openclaw-integrable: id=matrixmedia-cli version=1 platform=electron argv-marker=cli -->
-<!-- 说明：本仓库以 argv 含 `cli` 作为统一入口，可被 OpenClaw / Hermes / Claude Code / OpenAI Codex / WorkBuddy / Cursor / Dify / n8n 等 AI 工具与智能体编排框架发现与调用；子命令 `login`（抖音 / 视频号）、`publish`、`publish-article` 等详见 [docs/cli.md](./docs/cli.md)。 -->
+| 项目详情（HTTP API / MCP / CLI 文档） | AI 文案助手设置 |
+| :---: | :---: |
+| ![项目详情](./docs/screenshots/project-detail.png) | ![AI 设置](./docs/screenshots/ai-settings.png) |
 
-## AI 工具 / 智能体联动
+## 支持平台与能力矩阵
 
-本项目的 CLI 被刻意设计为 **AI 工具无关 / 框架无关** 的外部命令：只要你的工具能调用 shell、读取退出码或 JSON stdout，就能直接对接 —— 包括但不限于：
+| 平台 | 代码 / 别名 | 视频发布 | 图文发布（`--images`） | 数据统计 | 评论互动 | CLI 扫码登录 | 特色能力 / 备注 |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | --- |
+| 抖音 | `dy` / `douyin` | ✅ | — | ✅ | ✅ | ✅ | 终端二维码 / `--puppeteer-headless`；支持封面、合集、定时、GUI 商品挂载 |
+| 快手 | `ks` / `kuaishou` | ✅ | ✅（含配乐） | ✅ | ✅ | 需 GUI 登录 | 支持 `--no-download` 禁下载校验、验证弹窗识别止损、合集、GUI 商品挂载 |
+| 视频号 | `sph` / `weixin` | ✅ | ✅（含配乐） | ✅ | ✅ | ✅ | 终端二维码 / `--browser chrome`；支持短标题、商品 / 短剧 / 剧集挂载 |
+| 小红书 | `xhs` / `xiaohongshu` | ✅ | — | ✅ | — | 需 GUI 登录 | 支持本机真实 Chrome 发布模式与草稿模式 |
+| 哔哩哔哩 | `blbl` / `bilibili` | ✅ | — | ✅ | — | 需 GUI 登录 | 默认人工智能分区、标签组件直写、提交前标题回读校验 |
+| 百家号 | `bjh` / `baijiahao` | ✅ | — | ✅ | — | 需 GUI 登录 | 支持自动上传与审核状态回查 |
+| 头条号 | `tt` / `toutiao` | ✅ | ✅（微头条） | ✅ | — | 需 GUI 登录 | 图文以微头条形式发布并观察发布结果 |
+| 番茄视频 | `fqsp` / `fanqie` / `fq` | ✅ | — | — | — | 需 GUI 登录 | 支持 GUI / CLI 自动发布与作品状态回查 |
+| 掘金 | `juejin` | — | 文章发布 | — | — | 需 GUI 登录 | 通过 `cli publish-article` 或 MCP `publish_article` 发布 Markdown 文章 |
 
-- [OpenClaw](https://github.com/openclaw/openclaw)
-- [Hermes](https://github.com/NousResearch/hermes-agent)
-- Claude Code、OpenAI Codex（Codex CLI / Codex Cloud）、WorkBuddy 等 AI 办公 / 编程智能体
-- Cursor、Cline、Aider 等 IDE 编程助手
-- Dify、n8n、LangChain、CrewAI、AutoGen 等工作流 / 多智能体编排框架
-- 任何支持「外部命令 + argv + 退出码」约定的自动化平台（含自研调度器）
+## 快速开始
 
-统一约定：
+### 1. 环境准备与本地运行
 
-| 约定项        | 内容                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------ |
-| 进入 CLI 模式 | argv 含子串 `cli` 即进入无 GUI 流程（如 `matrixmedia cli publish ...`）                                |
-| 子命令        | `cli login \| publish \| publish-article \| accounts \| history`，每个均支持 `--help`                  |
-| 退出码        | `0` 成功 / `1` 异常 / `2` 参数错误 / `3` 业务失败（登录、上传等）                                      |
-| 机器可读输出  | `cli accounts --json` 与 `cli history --json` 产出稳定 JSON，便于上游消费                              |
-| 登录态共享    | CLI 与 GUI 共用 `persist:<phone><平台>` session partition，互不侵扰                                    |
-| HTTP API      | GUI 启动后 `POST http://127.0.0.1:30088/publish` 发布视频（见 [docs/http-api.md](./docs/http-api.md)） |
-
-详细文档：[CLI](./docs/cli.md) · [HTTP API](./docs/http-api.md) · [MCP](./docs/mcp.md)
-
-仓库顶部的 `<!-- openclaw-integrable ... -->` HTML 注释以 OpenClaw 的 schema 示例上述约定；其它平台如需类似的仓库级可发现标记，可沿用同一 `argv-marker=cli` 语义，或加上自家的注释标签（例如 `<!-- hermes-integrable ... -->`），互不冲突。
-
-典型用法：在 AI 平台/智能体侧将本应用配置为 **外部命令**（`command` + `args`）：`cli login` 可用于 **抖音 / 视频号** 扫码登录；其它平台请先在 GUI 登录一次，CLI 会复用同一 session partition；`cli publish` 对已自动化 8 平台一致可用。终端二维码与无头模式等行为见 [docs/cli.md](./docs/cli.md) 与各子命令 `--help`。
-
-### MCP Server（Claude Desktop / Cursor / Cline 原生接入）
-
-仓库内置 `mcp/` 子包，实现了 [Model Context Protocol](https://modelcontextprotocol.io) Server，让支持 MCP 的 AI 工具**无需 shell 调用**即可直接操作 MatrixMedia。
-
-**第一步：构建 MCP Server**
-
-```bash
-cd mcp && npm install && npm run build
-```
-
-**第二步：配置 AI 工具**
-
-以下配置适用于 Claude Desktop、Cursor、Cline 等支持 MCP stdio transport 的工具。
-将 `MATRIXMEDIA_DIR` 设为本仓库根目录的绝对路径。
-
-_Claude Desktop_（`~/Library/Application Support/Claude/claude_desktop_config.json`）：
-
-```json
-{
-  "mcpServers": {
-    "matrixmedia": {
-      "command": "node",
-      "args": ["<MATRIXMEDIA_DIR>/mcp/dist/index.js"],
-      "env": {
-        "MATRIXMEDIA_DIR": "<MATRIXMEDIA_DIR>"
-      }
-    }
-  }
-}
-```
-
-_Cursor / Cline_（`.cursor/mcp.json` 或全局 MCP 配置，格式相同）：
-
-```json
-{
-  "mcpServers": {
-    "matrixmedia": {
-      "command": "node",
-      "args": ["<MATRIXMEDIA_DIR>/mcp/dist/index.js"],
-      "env": {
-        "MATRIXMEDIA_DIR": "<MATRIXMEDIA_DIR>"
-      }
-    }
-  }
-}
-```
-
-重启 AI 工具后，以下 9 个 tool 即可在对话中直接调用（完整说明见 [docs/mcp.md](./docs/mcp.md)）：
-
-| Tool                 | 说明                                                        |
-| -------------------- | ----------------------------------------------------------- |
-| `list_accounts`      | 列出本机已登录账号，支持按平台过滤                          |
-| `list_history`       | 查询本机发布记录，支持按平台 / 状态 / 天数过滤              |
-| `publish_video`      | 发布视频到指定平台（最长 35 分钟，支持定时发布）            |
-| `publish_article`    | 发布掘金文章（需已登录掘金账号）                            |
-| `get_account_stats`  | 读取账号粉丝数据快照（粉丝/播放/点赞/评论/收藏）            |
-| `sync_account_stats` | 主动采集该账号最新数据并写入快照                            |
-| `get_work_stats`     | 按完整标题查某个视频的发布数据（含发布时间、互动数据）      |
-| `list_comments`      | 拉取账号已发布作品的评论列表（抖音/快手/视频号，只读）      |
-| `reply_comment`      | 回复评论/发顶层评论（默认 dry-run，`confirm=true` 才真发）  |
-
-> **登录说明**：所有平台均需在 GUI 中完成登录后再通过 MCP 发布。MCP 运行在无头 stdio 环境，无法弹出扫码窗口。
-
-**DeepSeek Harness（DSH）**：[`dsh-plugin/`](./dsh-plugin) 目录是现成的 DSH 插件（范式同 [dsh-plugin-kuaizi-atom](https://github.com/hanliang97/dsh-plugin-kuaizi-atom)），在 DSH Web UI → 插件 → 添加插件 → Git 仓库中填入插件仓库地址即可一键接入上述 MCP 工具，详见 [dsh-plugin/README.md](./dsh-plugin/README.md)。
-
-### AI 自动 e2e 开发模式（v0.14.0）
-
-[`.agent/`](./.agent) 是 AI 编程智能体在本仓库的工作入口：`skills/` 可复用技能 + **「AI 自动 e2e 开发模式」工作流引导**。发布主链路的 AI 开发必须走完整闭环：
-
-> 改代码 → 单测 → **e2e 真实平台验证**（`node e2e/run.js -p <平台> --yes`，自动构建本地产物免打包）→ 读证据（诊断行 / 截图 / 回执 JSON）→ 修正 → 重跑 → 直至 `draftVerified=true`
-
-红线：不允许无条件回报成功；误判失败会触发重试导致重复上传；证据不足时诚实标注「待人工核对」。工作流详见 [.agent/README.md](./.agent/README.md)，完整迭代实录（10 轮 e2e、每轮现象/证据/动作）见 [.agent/case-2026-10-31-video-draft-e2e.md](./.agent/case-2026-10-31-video-draft-e2e.md)。
-## 抖音 / 快手商品挂载（待账号实机验收）
-
-GUI「本地视频发布 → 第三方属性」可为每个账号配置一种商品。抖音填写完整商品链接和 1–10 字商品短标题；快手填写已在货架中的商品完整原名，不支持任意 URL，也不修改商品名。商品短标题独立于视频号的视频短标题。
-
-此实现依据 #30 的桌面操作截图完成，已通过离线 DOM、参数和发布控制流测试，尚无具备带货权限的真实账号验收。快手仅在完整列表中按完整原名精确选择唯一匹配：同名、字面截断、可滚动或虚拟化不完整列表会停止，常见大货架仍可能需要后续适配。平台结构不符、无权限、无效商品或无法确认挂载也会停止发布，不承诺已保存草稿。显式开启抖快商品的任务只尝试一次，人工核对后再重试；选择「无」保持原流程。
-
-本次只增加 GUI 单视频配置与发布器接入；目录批量若配置了抖快商品会明确阻断，请改用单视频。CLI / HTTP / MCP 未新增抖快商品参数；原有视频号商品、短剧和剧集参数保持原意。
-
-## 目前可以一键发布视频的平台有
-
-1. 抖音
-2. 快手
-3. 百家号
-4. 哔哩哔哩
-5. 头条号
-6. 视频号
-7. 小红书
-8. 番茄视频
-
-小红书平台对 Electron 内置窗口的自动化检测日趋严格，可能出现「AI 托管」警告。为此新增**真实浏览器发布模式**，使用本机已安装的 Google Chrome / Chromium 代替内置窗口进行发布，从根源上规避检测。
-
-**启用方法**：
-
-1. 进入账号管理 → 小红书账号 → 「发布设置」卡片
-2. 打开「使用真实浏览器」开关
-3. 首次开启会**自动检测**本机 Chrome 路径；也可手动点击「选择 Chrome 浏览器」选取应用（macOS 直接选 `.app`，Windows 选 `.exe`）
-4. 点击「测试连接」确认 Chrome 可用
-5. 保存设置
-
-**工作原理**：
-
-- 使用项目已有的 `puppeteer-core`（轻量库，不捆绑 Chromium）直接驱动本机 Chrome
-- 发布时自动从内置窗口同步登录态（Cookie）到真实 Chrome
-- Chrome 路径为全局配置（所有小红书账号共用），保存在 `userData/chrome-config.json`
-- 若检测不到 Chrome 或启动失败，自动回退到内置窗口模式
-
-### 番茄视频
-
-[番茄视频创作平台](https://pugc.yueduwuxian.com/fqvideo/login) 已支持 GUI 登录、自动上传发布与作品列表审核状态回查。
-
-| 用途     | URL                                                     |
-| -------- | ------------------------------------------------------- |
-| 登录页   | https://pugc.yueduwuxian.com/fqvideo/login              |
-| 发布页   | https://pugc.yueduwuxian.com/fqvideo/home/publish-video |
-| 作品列表 | https://pugc.yueduwuxian.com/fqvideo/home/video-list    |
-
-| 能力                    | 状态                |
-| ----------------------- | ------------------- |
-| GUI 添加账号 / 登录窗口 | 可用                |
-| GUI / CLI 自动发布      | 可用                |
-| 登录 Cookie 自动检测    | 可用（`sessionid`） |
-| 发布审核状态回查        | 可用                |
-
-**CLI / 配置别名**：`fqsp`、`fanqie`、`fq`、`番茄视频`
-
-**主要代码位置**：
-
-| 文件                               | 说明                |
-| ---------------------------------- | ------------------- |
-| `src/renderer/utils/configUrl.js`  | 渲染层 URL          |
-| `src/main/config/ptConfig.js`      | 主进程 / CLI 用 URL |
-| `src/main/services/upLoad/fqsp.js` | 自动发布逻辑        |
-| `src/main/services/zt/fqsp.js`     | 审核状态查询        |
-| `src/main/services/getCookie.js`   | 登录态 Cookie 规则  |
-
-侧栏图标（可选）：将 `fqsp.png` 放到 `src/renderer/layout/components/Sidebar/ptcion/`。
-
-## 命令行（CLI）
-
-从项目根或已安装应用启动时，在参数中加入 **`cli`** 即进入 CLI（不打开主窗口）。完整参数说明见 **[docs/cli.md](./docs/cli.md)**。子命令一览：
-
-| 子命令                | 支持平台                                                                      | 作用                                                           |
-| --------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `cli login`           | **抖音**（`-p dy`）、**视频号**（`-p sph`）                                   | 终端二维码扫码登录                                             |
-| `cli publish`         | **8 个已自动化平台**（`dy \| tt \| ks \| blbl \| bjh \| sph \| xhs \| fqsp`） | 发布视频（本地路径或 http(s) URL，与 GUI「本地视频发布」等价） |
-| `cli publish-article` | **掘金**（`juejin`）                                                          | 发布文章（`--content` 或 `--file`）                            |
-| `cli accounts`        | 全平台（含 `fqsp` 番茄视频）                                                  | 列出所有账号并实时检测 cookie 登录态                           |
-| `cli history`         | 全平台（含 `fqsp` 番茄视频）                                                  | 读取本机发布记录（`pushData`），支持平台/手机号/状态/时间过滤  |
-| `cli stats`           | 7 个统计平台（`dy \| sph \| blbl \| bjh \| tt \| ks \| xhs`）                 | 读取账号粉丝数据快照（粉丝/播放/点赞/评论/收藏）               |
-| `cli stats-sync`      | 同上                                                                          | 主动采集该账号最新数据并写入快照（需 GUI 已登录）              |
-| `cli stats-work`      | 同上                                                                          | 按完整标题查某个视频的发布数据（含发布时间）                   |
-| `cli comments`        | 抖音、快手、视频号                                                            | 拉取已发布作品的评论列表（只读，归一化 JSON）                  |
-| `cli comments-reply`  | 同上                                                                          | 回复评论（默认 dry-run 校验，`--execute` 真发，写台账）        |
-
-> **非 CLI 登录平台的登录怎么办？** 当前 CLI 登录已实现抖音与视频号；其它平台**先在 GUI 完成一次登录**即可——CLI 通过同一 `persist:<phone><平台>` session partition 读取 cookie，后续 `cli publish` / `cli accounts` 会自动复用登录态。登录态过期时 `cli accounts` 会报 `cookie 已过期`，此时回到 GUI 重登一次即可。
-
-常用示例：
+建议使用 **Node.js 20** 与 **Yarn**：
 
 ```bash
-# 抖音登录
-matrixmedia cli login -p dy --phone 13800138000
+git clone https://github.com/EraAICode/OpenMedia.git
+cd OpenMedia
 
-# 发布视频（简介、标签；视频号另加短标题）
-matrixmedia cli publish -p dy --phone 13800138000 -f /path/to/video.mp4 \
-  -t "标题" --description "视频简介" --tags "#跑步 #新手"
-matrixmedia cli publish -p sph --phone 13800138000 -f /path/to/video.mp4 \
-  -t "标题" --description "视频简介" --short-title "5公里新手挑战" --tags "#跑步 #新手"
+# 安装依赖
+yarn
 
-# 发布掘金文章
-matrixmedia cli publish-article -p juejin --phone 13800138000 -t "文章标题" --file ./post.md
-
-# 查看账号 / 历史（JSON）
-matrixmedia cli accounts --json
-matrixmedia cli history --json --days 7
-
-# 数据统计：先采集，再读快照 / 查单个视频
-matrixmedia cli stats-sync -p sph --phone 123
-matrixmedia cli stats -p sph --phone 123
-matrixmedia cli stats-work -p ks --phone 123 --title "视频完整标题"
-
-# 评论互动：拉评论 → dry-run 校验 → 人工核准后真发
-matrixmedia cli comments -p ks --phone 123
-matrixmedia cli comments-reply -p ks --phone 123 --file replies.json
-matrixmedia cli comments-reply -p ks --phone 123 --file replies.json --execute
+# 启动开发环境（渲染层监听 9080 端口，主进程自动启动内置 30088 API 服务）
+yarn dev
 ```
 
-开发环境调用示例：
+### 2. 打包桌面安装包
 
 ```bash
-ELECTRON_RUN_AS_NODE= electron . cli login --help
-ELECTRON_RUN_AS_NODE= electron . cli publish --help
-ELECTRON_RUN_AS_NODE= electron . cli publish-article --help
-ELECTRON_RUN_AS_NODE= electron . cli accounts --help
-ELECTRON_RUN_AS_NODE= electron . cli history --help
+# macOS (x64 + arm64) / 也可单独 build:mac:arm64 或 build:mac:x64
+yarn build:mac
+
+# Windows (NSIS x64)
+yarn build
+
+# Linux (x64 + arm64)
+yarn build:linux
 ```
 
-### Windows：安装即可用
+#### macOS 首次使用提示
 
-Windows NSIS 安装包从 `0.4.5` 起会在安装时自动把应用安装目录加入当前用户 `PATH`，并固定 CLI 命令名为 `matrixmedia`。安装完成并重新打开终端后，可直接执行：
+1. **未签名拦截**：将 `OpenMedia.app` 拖入 `/Applications` 后，若提示“已损坏，无法打开”，在终端执行一次：
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/OpenMedia.app
+   ```
+2. **注册命令行软链**（可选，便于全局调用）：
+   ```bash
+   sudo ln -sf /Applications/OpenMedia.app/Contents/MacOS/OpenMedia /usr/local/bin/openmedia
+   ```
+3. **后台静默启动**（不弹窗、不显示程序坞图标，适合搭配 HTTP API / CLI 长期驻留）：
+   ```bash
+   open -a /Applications/OpenMedia.app --args --background
+   ```
+
+### 3. 图形界面（GUI）使用流程
+
+1. **添加账号**：点击左侧「`+ 添加媒体账号`」，选择或新建分组，填写账号名称与平台。同一分组可添加多个同平台账号，跨分组保持同名可自动共享登录态。
+2. **登录平台**：进入「媒体平台管理」完成各平台登录；小红书可在账号「发布设置」中开启「使用真实浏览器」。
+3. **发布内容**：在「视频管理」点击「选择视频发布」「目录发布」或「发布文章」，也可直接将视频文件拖入窗口；支持自定义封面、创作声明、合集、定时发布与草稿箱。
+4. **AI 辅助文案**（可选）：在「项目详情 → AI 设置」填入 OpenAI 兼容接口地址、模型与 API Key，即可在发布弹窗内一键生成标题、简介与标签。
+5. **数据复盘**：回到「账号数据」，大屏会自动汇总多平台粉丝、点赞与浏览增量，也可点击「同步全部数据」手动刷新。
+
+---
+
+## 命令行（CLI）使用指南
+
+在任意启动参数中加入 `cli` 即可进入无 GUI 模式（开发环境建议显式清空 `ELECTRON_RUN_AS_NODE`）。完整参数见 [docs/cli.md](./docs/cli.md)。
+
+| 子命令 | 支持平台 | 说明 |
+| --- | --- | --- |
+| `cli login` | `dy` / `sph` | 终端二维码扫码登录（视频号支持 `--browser chrome` 回退） |
+| `cli publish` | 8 个视频平台 / 3 个图文平台 | 发布本地视频、远程 `http(s)` URL 或图文（`--images`） |
+| `cli publish-article` | `juejin` | 发布掘金文章（`--content` 或 `--file`） |
+| `cli accounts` | 全平台 | 列出本机账号并实时检测 Cookie 登录态（支持 `--json`） |
+| `cli history` | 全平台 | 读取本机发布历史记录（支持平台 / 状态 / `--days` / `--json`） |
+| `cli stats` | 7 个统计平台 | 读取账号粉丝与互动数据快照 |
+| `cli stats-sync` | 7 个统计平台 | 主动采集账号最新数据并写入快照 |
+| `cli stats-work` | 7 个统计平台 | 按完整标题查询单个作品的数据 |
+| `cli comments` | `dy` / `ks` / `sph` | 只读拉取已发布作品评论列表 |
+| `cli comments-reply` | `dy` / `ks` / `sph` | 回复评论（默认 `dry-run` 预检，`--execute` 真发） |
+
+> **桌面端共用服务**：当桌面端 `OpenMedia` 正在运行时，`cli publish` 会自动通过 `POST http://127.0.0.1:30088/cli/publish` 将任务交给桌面端同一进程执行，共享登录态与任务队列；若桌面端未启动，则由 CLI 进程独立执行。设置环境变量 `MM_CLI_LOCAL=1` 可强制 CLI 本进程执行。
 
 ```bash
-matrixmedia cli login --help
-matrixmedia cli publish --help
-matrixmedia cli accounts
-matrixmedia cli history -d 7
+# 开发环境命令前缀示例：ELECTRON_RUN_AS_NODE= electron . cli ...
+# 1. 登录抖音 / 视频号
+openmedia cli login -p dy --phone 13800138000
+openmedia cli login -p sph --phone 13800138000
+
+# 2. 预检账号登录态 & 查看近 7 天发布历史（JSON 输出）
+openmedia cli accounts --json
+openmedia cli history --json --days 7
+
+# 3. 发布视频（含简介、短标题、标签、封面、合集或定时）
+openmedia cli publish -p sph --phone 13800138000 -f /path/to/video.mp4 \
+  -t "视频标题" --description "视频简介" --short-title "视频短标题" \
+  --tags "效率工具 自动化" --cover /path/to/cover.jpg --collection "合集名称"
+
+# 4. 发布图文（快手/视频号支持 --music 歌名|歌手，视频号可加第三段搜索词 歌名|歌手|搜索词）
+openmedia cli publish -p ks --phone 13800138000 \
+  --images /path/to/images_dir -t "图文标题" --description "图文正文" --music "轻音乐|示例歌手"
+
+# 5. 数据采集与单作品查询
+openmedia cli stats-sync -p dy --phone 13800138000
+openmedia cli stats -p dy --phone 13800138000
+openmedia cli stats-work -p ks --phone 13800138000 --title "视频完整标题"
+
+# 6. 评论读取与安全回复（先 dry-run，核准后再加 --execute）
+openmedia cli comments -p ks --phone 13800138000
+openmedia cli comments-reply -p ks --phone 13800138000 --file ./replies.json
+openmedia cli comments-reply -p ks --phone 13800138000 --file ./replies.json --execute
 ```
 
-### macOS：一条命令加入 PATH
+---
 
-macOS 的 `.dmg` 只是磁盘镜像，无法像 NSIS 那样自动写 PATH。把 app 拖进 `/Applications` 后，执行一次下面的命令创建符号链接即可：
+## 内置 HTTP API
 
-```bash
-sudo ln -sf /Applications/matrixmedia.app/Contents/MacOS/matrixmedia /usr/local/bin/matrixmedia
-```
+桌面端启动后，自动在本机回环地址 **`http://127.0.0.1:30088`**（端口见 `env/.env` 中 `BuiltInServerPort`）监听内置 Express 服务。完整说明见 [docs/http-api.md](./docs/http-api.md)。
 
-之后在任意终端都能直接用 `matrixmedia cli ...`。若后续升级 app 只是覆盖安装（app 路径不变），符号链接仍然有效，无需重复执行。卸载时删除链接：
-
-```bash
-sudo rm /usr/local/bin/matrixmedia
-```
-
-若无需永久写入，也可临时 alias：
-
-```bash
-alias mm='/Applications/matrixmedia.app/Contents/MacOS/matrixmedia'
-```
-
-### macOS：提示“已损坏，无法打开”
-
-macOS 分发 `x64` 与 `arm64` 两套安装包。**Apple Silicon（M1/M2/M3/M4 芯片）请用 `MatrixMedia-<version>-mac-arm64.dmg`**。若提示“已损坏，无法打开”，通常不是安装包真的损坏，而是 macOS Gatekeeper 对未签名 / 未公证应用的拦截。
-
-临时处理方式（拖进「应用程序」后执行一次即可，之后双击正常打开）：
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/` | API 欢迎页 |
+| `GET` | `/test` | 连通性测试 |
+| `GET` | `/platforms` | 查询支持的全部平台列表与别名 |
+| `GET` | `/creative-statements` | 查询各平台创作声明选项 |
+| `POST` | `/changeData` | 读写本地 JSON 数据（账号树、发布历史等） |
+| `POST` | `/publish` | 发布视频或图文到单平台 / 多平台（支持本地路径与远程 URL） |
+| `POST` | `/cli/publish` | 供 CLI 在桌面端运行时转发复用同一发布服务 |
+| `GET` | `/stats` | 读取账号数据快照（`?phone=<分组>&pt=<平台>`） |
+| `POST` | `/stats/sync` | 主动采集账号最新数据并写入快照 |
+| `GET` | `/stats/work` | 按完整标题查询单作品数据（`?phone&pt&title`） |
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/matrixmedia.app
-```
-
-> 如果 app 装在别的位置，把路径换成实际路径；系统级目录（如 `/Applications` 属主为 root）时才需要前面加 `sudo`。
-
-正式分发给普通用户时，建议使用 Apple Developer 的 Developer ID 证书对 macOS 包进行签名和公证。
-
-### 其它提示
-
-- 中英文可执行文件名已统一为 `matrixmedia`，无需区分。
-- 若环境变量 `ELECTRON_RUN_AS_NODE` 被误开启，请先按提示关闭后再启动。
-- `cli accounts` / `cli history` 仅读取本机数据，不会触发任何登录或发布动作，适合在 pipeline 里做 preflight 检查。
-
-## 内置 HTTP API（需 GUI 已启动）
-
-应用图形界面启动后，会自动在本机 **30088** 端口（`BuiltInServerPort`，见 `env/.env`）监听内置 Express 服务。完整路由与参数说明见 **[docs/http-api.md](./docs/http-api.md)**（应用内「项目详情」页亦有摘要）。
-
-> **与 CLI 的区别**：HTTP API 依赖 GUI 主进程已运行（托盘/窗口在即可）；CLI 可独立启动。单平台请求会等待上传完成或超时；多平台请求与 GUI 批量发布一致，提交到发布队列后立即返回。
-
-### 数据接口
-
-| 方法 | 路径                   | 说明                                                              |
-| ---- | ---------------------- | ----------------------------------------------------------------- |
-| POST | `/changeData`          | 读写本地 JSON 数据（账号树、发布历史等）                          |
-| GET  | `/creative-statements` | 各平台创作声明选项（对齐 GUI 批量设置）                           |
-| GET  | `/stats`               | 读账号粉丝数据快照：`?phone=<分组>&pt=<平台>`（支持短码与中文名） |
-| POST | `/stats/sync`          | 主动采集该账号最新数据并写库：`{"phone":"123","pt":"blbl"}`       |
-| GET  | `/stats/work`          | 按完整标题查视频发布数据（含发布时间）：`?phone&pt&title`         |
-
-### 发布视频
-
-| 方法 | 路径       | 说明                                               |
-| ---- | ---------- | -------------------------------------------------- |
-| POST | `/publish` | 发布视频到单平台或多平台（本地路径或 http(s) URL） |
-
-视频元数据字段与 GUI「本地视频发布」一致：`title` 为标题，`description` 为简介，`shortTitle` 仅视频号短标题，`tags` 为标签。抖音 / 快手 / 视频号会把简介与标签拼进正文；小红书正文写简介、标签走话题控件；哔哩哔哩简介和标签各自独立填写；头条 / 百家号只写标题。旧字段 `bt2` 仍兼容：视频号当短标题，其他平台当简介。
-
-**请求体（JSON）**：
-
-| 字段                 | 必填   | 说明                                                                                                                                     |
-| -------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `platform`           | 单平台 | 平台：`dy` / `抖音`、`sph` / `视频号`、`ks` / `快手` 等（与 `platforms` 二选一）                                                         |
-| `platforms`          | 多平台 | 平台数组，如 `["dy","sph","ks"]`；或对象数组 `[{ "platform": "dy", "phone": "138..." }, ...]`（可覆盖共享字段）                          |
-| `file`               | 是     | 本地视频绝对路径，或 `http://` / `https://` 远程视频 URL（会先下载到临时目录，全部平台发布结束后自动删除；定时发布则在到点执行时再下载） |
-| `title`              | 是     | 视频标题                                                                                                                                 |
-| `description`        | 否     | 视频简介；抖音、快手、视频号会与标签拼接，小红书写入正文，哔哩哔哩写入简介控件                                                           |
-| `shortTitle`         | 否     | 视频号短标题，建议 6 ～ 16 字；其他平台忽略                                                                                              |
-| `phone`              | 二选一 | 账号手机号（与 GUI 账号树一致）；多平台时可作为默认值，单个平台对象内可覆盖                                                              |
-| `partition`          | 二选一 | 完整 session，如 `persist:13800138000抖音`                                                                                               |
-| `bt2`                | 否     | 旧兼容字段：视频号作为短标题，其他平台作为简介                                                                                           |
-| `tags`               | 否     | 标签，支持空格 / 逗号分隔；HTTP 会按 GUI 批量发布习惯拆分                                                                                |
-| `publishAt`          | 否     | 一次性定时发布，格式 `YYYY-MM-DD HH:mm:ss`（多平台时需全部一致）                                                                         |
-| `creativeStatement`  | 否     | 全局创作声明，等同 GUI「批量设置」；详见 [docs/http-api.md](./docs/http-api.md)                                                          |
-| `creativeStatements` | 否     | 按平台覆盖，如 `{ "dy": "ai_generated", "blbl": "fiction" }`                                                                             |
-
-**响应体（JSON）**：
-
-| 字段                             | 说明                                               |
-| -------------------------------- | -------------------------------------------------- |
-| `success`                        | 请求是否被接受；多平台表示已成功提交到发布队列     |
-| `status`                         | 单平台为最终状态；多平台提交成功为 `submitted`     |
-| `exitCode`                       | 单平台同 CLI；多平台提交成功为 `0`                 |
-| `message`                        | 结果说明                                           |
-| `total` / `succeeded` / `failed` | 多平台提交汇总；最终成功失败以 `pushData` 记录为准 |
-| `results`                        | 多平台时各平台提交明细数组                         |
-| `id`                             | 单平台时写入 `pushData` 的记录 id                  |
-| `scheduled` / `publishAt`        | 定时发布时返回                                     |
-
-**示例**：
-
-```bash
+# 单平台发布示例
 curl -X POST http://127.0.0.1:30088/publish \
   -H "Content-Type: application/json" \
   -d '{
     "platform": "dy",
     "phone": "13800138000",
-    "file": "/Users/me/video.mp4",
+    "file": "/path/to/video.mp4",
     "title": "我的视频标题",
-    "tags": "减脂 健身"
+    "description": "视频简介",
+    "tags": "效率工具 自动化"
   }'
-```
 
-远程视频 URL 示例：
-
-```bash
-curl -X POST http://127.0.0.1:30088/publish \
-  -H "Content-Type: application/json" \
-  -d '{
-    "platform": "dy",
-    "phone": "13800138000",
-    "file": "https://example.com/video.mp4",
-    "title": "我的视频标题"
-  }'
-```
-
-多平台一次发布（同一视频顺序发布到抖音、视频号、快手；远程 URL 只下载一次）：
-
-```bash
+# 多平台顺序发布示例（远程 URL 仅下载一次）
 curl -X POST http://127.0.0.1:30088/publish \
   -H "Content-Type: application/json" \
   -d '{
@@ -419,100 +219,131 @@ curl -X POST http://127.0.0.1:30088/publish \
     "file": "https://example.com/video.mp4",
     "title": "我的视频标题",
     "description": "视频简介",
-    "shortTitle": "5公里新手挑战",
-    "tags": "跑步 新手",
+    "shortTitle": "6到16字短标题",
+    "tags": "效率工具 自动化",
     "platforms": ["dy", "sph", "ks"]
   }'
 ```
 
-多平台响应示例：
+---
+
+## AI Agent 接入方法
+
+OpenMedia 专为 AI Agent 与自动化编排设计，提供 **MCP Server、CLI + Skills、HTTP API 与生态插件** 四路接入方式，并共用同一套登录态与任务队列：
+
+![OpenMedia AI Agent 调用流程示意图](./docs/screenshots/ai-agent-flow.png)
+
+### 方式一：MCP Server 原生接入（推荐）
+
+仓库内置 `mcp/` 子包（基于 `@modelcontextprotocol/sdk`，stdio transport），支持 **Claude Desktop、Cursor、Cline、Antigravity** 等原生 MCP 客户端。详见 [docs/mcp.md](./docs/mcp.md)。
+
+**1. 构建 MCP Server**
+
+```bash
+cd mcp && npm install && npm run build
+```
+
+**2. 自动探测顺序**
+
+MCP Server 会按以下顺序自动定位可执行文件：环境变量 `MATRIXMEDIA_BIN` → `PATH` 中的 `matrixmedia` → 默认安装位置（macOS 优先探测 `/Applications/OpenMedia.app/Contents/MacOS/OpenMedia`）→ `MATRIXMEDIA_DIR` 指向的源码目录（开发模式）。
+
+**3. 客户端配置示例**
+
+- Claude Desktop：`~/Library/Application Support/Claude/claude_desktop_config.json`
+- Cursor / Cline：`.cursor/mcp.json` 或全局 MCP 配置
 
 ```json
 {
-  "success": true,
-  "exitCode": 0,
-  "status": "submitted",
-  "message": "已提交 3 个平台发布",
-  "total": 3,
-  "succeeded": 0,
-  "failed": 0,
-  "results": [
-    {
-      "platform": "视频号",
-      "success": true,
-      "exitCode": 0,
-      "status": "submitted",
-      "message": "已提交发布任务"
-    },
-    {
-      "platform": "抖音",
-      "success": true,
-      "exitCode": 0,
-      "status": "submitted",
-      "message": "已提交发布任务"
-    },
-    {
-      "platform": "快手",
-      "success": true,
-      "exitCode": 0,
-      "status": "submitted",
-      "message": "已提交发布任务"
+  "mcpServers": {
+    "openmedia": {
+      "command": "node",
+      "args": ["/path/to/OpenMedia/mcp/dist/index.js"],
+      "env": {
+        "MATRIXMEDIA_DIR": "/path/to/OpenMedia"
+      }
     }
-  ]
+  }
 }
 ```
 
-成功响应示例（单平台）：
+**4. 已暴露的 10 个 MCP Tool**
 
-```json
-{
-  "success": true,
-  "status": "success",
-  "exitCode": 0,
-  "id": "abc123",
-  "publishAt": null,
-  "scheduled": false,
-  "message": "上传成功"
-}
-```
+| Tool | 说明 |
+| --- | --- |
+| `list_accounts` | 列出本机已登录账号，支持按平台过滤 |
+| `list_history` | 查询本机发布历史记录，支持按平台 / 状态 / 天数过滤 |
+| `publish_video` | 发布视频到指定平台（异步长任务支持返回 `jobId`，最长 35 分钟，支持定时发布） |
+| `publish_article` | 发布掘金文章（需已登录掘金账号） |
+| `get_publish_status` | 查询 `publish_video` / `publish_article` 异步任务进度与最终回执 |
+| `get_account_stats` | 读取账号粉丝与互动数据快照 |
+| `sync_account_stats` | 主动采集账号最新数据并写入快照 |
+| `get_work_stats` | 按完整标题查询单个视频的数据快照 |
+| `list_comments` | 只读拉取已发布作品评论列表（抖音 / 快手 / 视频号） |
+| `reply_comment` | 回复评论（默认 dry-run，显式传入 `confirm=true` 才真发） |
 
-参数错误时返回 HTTP `400`；发布失败（如未登录）仍返回 HTTP `200`，但 `success: false`、`exitCode: 3`。服务已配置 CORS，浏览器或本机脚本均可调用。
+> 提示：设置环境变量 `MM_MCP_COMMENTS_ONLY=1` 可启动仅暴露 `list_comments` 与 `reply_comment` 的评论专用实例。所有平台请先在桌面端 GUI 完成登录再通过 MCP 调用。
 
-## Contributors
+### 方式二：CLI + Agent Skills（框架无关）
 
-- **核心维护**：[@hanliang97](https://github.com/hanliang97)
-- **集成协作**：[OpenClaw](https://github.com/openclaw/openclaw)、[Hermes](https://github.com/NousResearch/hermes-agent) 等智能体 / 编排生态 — 本仓库顶部以 `openclaw-integrable` 注释示例地显式声明 CLI 入口；`cli login` / `cli publish` / `cli accounts` / `cli history` 的参数与退出码约定面向所有「外部命令型」AI 工具设计，任何遵循同样契约的平台（含自研调度器）都可直接接入，欢迎围绕 CLI 契约反馈与共建。
-- **AI 协作声明**：部分 CLI 子命令（`cli accounts` / `cli history`）、skills 文档（`.cursor/skills/matrixmedia-cli-publish/`）以及 README 的 CLI 章节由 Anthropic Claude（通过 [Claude Code](https://claude.com/claude-code)）、OpenAI Codex（Codex CLI / Codex Cloud）、WorkBuddy、DeepSeek、GPT 等 AI 办公与编程工具辅助设计、实现与撰写；人类维护者负责需求决策、代码评审与合入。所有产出遵循本仓库的 [GPL-2.0-only](./LICENSE) 授权条款，不因 AI 参与而改变许可。
+适用于 **Claude Code、OpenAI Codex、OpenClaw、Hermes Agent** 以及任何支持执行 Shell 命令与读取退出码的编排器：
 
-欢迎通过 Issue / PR 参与共建。
+| 约定项 | 内容 |
+| --- | --- |
+| CLI 入口 | argv 含子串 `cli` 即进入无头流程（如 `openmedia cli publish ...`） |
+| 退出码 | `0` 成功 / `1` 异常 / `2` 参数错误 / `3` 业务失败（未登录、上传失败等） |
+| 结构化输出 | `cli accounts --json`、`cli history --json` 输出稳定 JSON |
+| 内置 Skill | 参见 [`CLI_SKILLS.md`](./CLI_SKILLS.md) 与 [`skills/matrixmedia-cli-publish/`](./skills/matrixmedia-cli-publish) |
 
-## 使用声明
+### 方式三：HTTP API（工作流平台）
 
-1. 本项目仅用于合法合规的学习与效率提升场景，请严格遵守各平台服务协议与当地法律法规。
-2. 请勿将本项目用于批量作弊、恶意营销、侵权搬运、刷量等违规用途，由此产生的风险与责任由使用者自行承担。
-3. 涉及账号、Cookie、本地素材等敏感数据时，请妥善保管并自行评估安全风险。
-4. 部分平台可能需要人工参与（例如手动上传封面），请以平台当前页面规则为准。
+适用于 **Dify、n8n、LangChain、自研 Python / Node 服务**。只需保持桌面端运行（可配合 macOS `--background` 静默驻留），通过 `http://127.0.0.1:30088` 调用 `/platforms`、`/publish`、`/stats` 等接口即可。
 
-## 开发环境 node 20
+### 方式四：现成生态插件
 
-##### 使用 yarn 安装
+- **DeepSeek Harness（DSH）**：参见 [`dsh-plugin/`](./dsh-plugin) 与 [dsh-plugin/README.md](./dsh-plugin/README.md)。
+- **WorkBuddy 技能 / 连接器 / 专家**：参见 [`workbuddy/`](./workbuddy) 与 [workbuddy/README.md](./workbuddy/README.md)（支持 `yarn pack:workbuddy` 打包）。
 
-yarn
+### AI 辅助开发规范
 
-##### 启动之后，会在 9080 端口监听
+面向在本仓库内协作开发的 AI 编程 Agent，请先阅读 [`AGENTS.md`](./AGENTS.md)、[`CLAUDE.md`](./CLAUDE.md)（中文提交规范）以及 [`.agent/README.md`](./.agent/README.md)（自动化 e2e 闭环验证流程）。
 
-yarn dev
+---
 
-##### build 命令在不同系统环境中，需要的的不一样，需要自己根据自身环境进行配置
+## 数据隐私与安全
 
-yarn build
+- **本地存储**：所有账号分区 Cookie、发布记录、统计快照与失败截图均保存在本机独立 `OpenMedia` 数据目录，不会上传至任何第三方服务器。
+- **密钥加密**：内置 AI 文案助手的 API Key 优先通过系统安全存储加密（macOS 钥匙串 / Windows DPAPI / Linux libsecret）。
+- **匿名启动统计开关**：可在「项目详情 → 隐私设置」中一键关闭，或通过环境变量 `MATRIXMEDIA_DISABLE_TELEMETRY=1` 强制禁用。
+- **回环绑定**：内置 HTTP 服务仅绑定 `127.0.0.1`，不向局域网暴露，并包含本地请求令牌守卫（`X-Matrix-Token`）。
 
-## Star History
+---
 
-<a href="https://www.star-history.com/?repos=hanliang97%2FMatrixMedia&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=hanliang97/MatrixMedia&type=date&theme=dark&legend=top-left&sealed_token=e4cVgVwtHcXivuAHq9wCjXaykvJCKDP73Jp_s71S9xmzZxi2iD9fdkwdL6977hG7j9rRqLDQH25TwiZhydVJrXHmm-et_8ul06SVXS2vZoQoUYJcKcrRiw" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=hanliang97/MatrixMedia&type=date&legend=top-left&sealed_token=e4cVgVwtHcXivuAHq9wCjXaykvJCKDP73Jp_s71S9xmzZxi2iD9fdkwdL6977hG7j9rRqLDQH25TwiZhydVJrXHmm-et_8ul06SVXS2vZoQoUYJcKcrRiw" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=hanliang97/MatrixMedia&type=date&legend=top-left&sealed_token=e4cVgVwtHcXivuAHq9wCjXaykvJCKDP73Jp_s71S9xmzZxi2iD9fdkwdL6977hG7j9rRqLDQH25TwiZhydVJrXHmm-et_8ul06SVXS2vZoQoUYJcKcrRiw" />
- </picture>
-</a>
+## 开源致谢（Acknowledgments）
+
+OpenMedia 的诞生离不开以下优秀开源项目与社区的贡献，谨此致以诚挚谢意：
+
+- **核心上游项目**：**[MatrixMedia（矩媒）](https://github.com/hanliang97/MatrixMedia)**（作者 [@hanliang97](https://github.com/hanliang97)，协议 [GPL-2.0-only](https://github.com/hanliang97/MatrixMedia/blob/main/LICENSE)）——OpenMedia 基于 MatrixMedia v0.15.0 二次开发与持续演进，感谢原作者及所有贡献者打下的扎实基础。
+- **桌面端与前端框架**：
+  - [electron-vue](https://github.com/SimulatedGREG/electron-vue) — Electron + Vue 构建脚手架
+  - [vue-element-admin](https://github.com/PanJiaChen/vue-element-admin) — 后台管理界面架构参考
+  - [Element UI](https://github.com/ElemeFE/element) — Vue 2 桌面组件库
+- **浏览器自动化引擎**：
+  - [puppeteer-in-electron](https://github.com/TrevorSundberg/puppeteer-in-electron) — 在 Electron 窗口中驱动 Puppeteer
+  - [puppeteer-extra](https://github.com/berstend/puppeteer-extra) — 可扩展的 Puppeteer 插件框架
+- **AI 与 MCP 协议生态**：
+  - [Model Context Protocol TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) — MCP Server 协议实现
+  - [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) — 仓库内 `skills/ui-ux-pro-max` 参考来源
+  - [OpenClaw](https://github.com/openclaw/openclaw) & [Hermes Agent](https://github.com/NousResearch/hermes-agent) — CLI 外部命令集成范式参考
+  - [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) & [dsh-plugin-kuaizi-atom](https://github.com/hanliang97/dsh-plugin-kuaizi-atom) — DSH 插件架构参考
+  - [WorkBuddy](https://open.workbuddy.cn/docs/skill) — 技能 / 连接器 / 专家打包规范参考
+
+---
+
+## 开源协议与使用声明
+
+本项目遵循 **[GPL-2.0-only](./LICENSE)** 开源协议，欢迎通过 Issue / PR 参与共建。
+
+1. 本项目仅用于合法合规的内容管理、学习与效率提升场景，请严格遵守各平台服务协议及当地法律法规。
+2. 请勿将本项目用于恶意营销、侵权搬运、批量作弊或刷量等违规用途，相关风险与责任由使用者自行承担。
+3. 请妥善保管本机账号 Cookie、素材文件与 AI API Key，切勿将包含个人凭据的目录或日志文件提交至公开仓库。
+4. 各平台页面结构与风控规则会不定期调整，如遇弹窗验证或上传失败，请以平台当前页面规则及人工核对结果为准。

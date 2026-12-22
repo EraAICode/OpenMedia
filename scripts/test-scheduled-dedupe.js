@@ -32,7 +32,7 @@ const base = {
   pt: "视频号",
   partition: "persist:字探视频号",
   phone: "字探",
-  filePath: "/Users/lucas/zitan/output/成片/成片_查_v2.mp4",
+  filePath: "/path/to/demo-video.mp4",
   textType: "local",
   scheduledPublishAt: 1793362221609839,
 };

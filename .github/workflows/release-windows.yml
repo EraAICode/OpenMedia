@@ -1,0 +1,86 @@
+name: Build & Attach Windows Installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Target GitHub Release tag (leave blank to use v<package.json version>)"
+        required: false
+        default: ""
+      upload_to_release:
+        description: "Upload built .exe directly to the target GitHub Release"
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.15.1"
+
+      - name: Ensure Yarn 1.x
+        shell: bash
+        run: |
+          if ! command -v yarn >/dev/null 2>&1; then
+            npm install -g yarn@1
+          fi
+          yarn --version
+
+      - name: Rewrite lockfile to official npm registry
+        shell: bash
+        run: |
+          node -e "const fs=require('fs'); fs.writeFileSync('yarn.lock', fs.readFileSync('yarn.lock','utf8').replaceAll('https://registry.npmmirror.com','https://registry.npmjs.org'));"
+
+      - name: Install dependencies
+        env:
+          ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+        run: yarn
+
+      - name: Build Windows NSIS installer (x64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+          ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+        run: yarn build
+
+      - name: Verify installer output
+        id: pkg
+        shell: bash
+        run: |
+          shopt -s nullglob
+          FILES=(build/OpenMedia-*-win-*.exe)
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "ERROR: No Windows .exe installer found in build/"
+            ls -la build/ || true
+            exit 1
+          fi
+          ls -lh "${FILES[@]}"
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="${{ inputs.release_tag }}"
+          if [ -z "$TAG" ]; then
+            TAG="v${VERSION}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: build/OpenMedia-*-win-*.exe
+
+      - name: Attach Windows installer to GitHub Release
+        if: ${{ inputs.upload_to_release }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          FILES=(build/OpenMedia-*-win-*.exe)
+          gh release upload "${{ steps.pkg.outputs.tag }}" "${FILES[@]}" --clobber

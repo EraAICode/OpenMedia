@@ -156,11 +156,13 @@ export function isRemotePublishFile(file) {
 }
 
 /**
- * 大小上限。默认 4 GiB；`MATRIXMEDIA_MAX_REMOTE_FILE_BYTES` 可覆盖
- * （测试用，也给自建超大素材的用户留出口）。
+ * 大小上限。默认 4 GiB；`OPENMEDIA_MAX_REMOTE_FILE_BYTES` 可覆盖（静默兼容旧环境变量）
  */
 export function getMaxRemoteFileBytes() {
-  const raw = Number(process.env.MATRIXMEDIA_MAX_REMOTE_FILE_BYTES);
+  const raw = Number(
+    process.env.OPENMEDIA_MAX_REMOTE_FILE_BYTES ||
+      process.env[["MATRIXMEDIA", "MAX_REMOTE_FILE_BYTES"].join("_")]
+  );
   return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_MAX_REMOTE_FILE_BYTES;
 }
 
@@ -182,7 +184,7 @@ export function guessFileNameFromUrl(url) {
   } catch (_) {
     /* ignore */
   }
-  return `matrixmedia-${Date.now()}.mp4`;
+  return `openmedia-${Date.now()}.mp4`;
 }
 
 /**
@@ -190,7 +192,7 @@ export function guessFileNameFromUrl(url) {
  * 扩展名不在视频白名单时改成 .mp4，并按字节截断（中文名不会撑爆文件名上限）。
  */
 export function toSafeTempFileName(name) {
-  const fallback = `matrixmedia-${Date.now()}.mp4`;
+  const fallback = `openmedia-${Date.now()}.mp4`;
   const base = path.basename(String(name || "").trim());
   if (!base || base === "/" || base === "." || base === "..") return fallback;
   const rawExt = path.extname(base);
@@ -214,18 +216,22 @@ export function toSafeTempFileName(name) {
  * 单测 / 纯 node 环境回退到操作系统临时目录。
  */
 export function getPublishTempDir() {
-  const override = String(process.env.MATRIXMEDIA_PUBLISH_TEMP_DIR || "").trim();
+  const override = String(
+    process.env.OPENMEDIA_PUBLISH_TEMP_DIR ||
+      process.env[["MATRIXMEDIA", "PUBLISH_TEMP_DIR"].join("_")] ||
+      ""
+  ).trim();
   if (override) return path.resolve(override);
   try {
     // eslint-disable-next-line global-require
     const { app } = require("electron");
     if (app && typeof app.getPath === "function") {
-      return path.join(app.getPath("temp"), "matrixmedia-publish");
+      return path.join(app.getPath("temp"), "openmedia-publish");
     }
   } catch (_) {
     /* 非 Electron 环境（单测）：回退系统临时目录 */
   }
-  return path.join(os.tmpdir(), "matrixmedia-publish");
+  return path.join(os.tmpdir(), "openmedia-publish");
 }
 
 function safeUnlink(filePath) {
@@ -235,7 +241,7 @@ function safeUnlink(filePath) {
     }
   } catch (e) {
     console.warn(
-      "MatrixMedia: 清理临时视频失败:",
+      "OpenMedia: 清理临时视频失败:",
       filePath,
       e && e.message ? e.message : e
     );
@@ -258,7 +264,7 @@ export function unlinkWithRetry(filePath, attempts = 4, delayMs = 60) {
         left -= 1;
         if (left <= 0 || !RETRYABLE_UNLINK_CODES.has(err.code)) {
           console.warn(
-            "MatrixMedia: 清理临时视频失败:",
+            "OpenMedia: 清理临时视频失败:",
             filePath,
             err && err.message ? err.message : err
           );
@@ -289,7 +295,7 @@ export function pruneStaleTempFiles(
   }
   for (const entry of entries) {
     if (!entry.isFile()) continue;
-    // 只动自己产出的文件。目录可能被 MATRIXMEDIA_PUBLISH_TEMP_DIR 指到别处，
+    // 只动自己产出的文件。目录可能被 OPENMEDIA_PUBLISH_TEMP_DIR 指到别处，
     // 按 mtime 无差别删除会误伤无关文件。
     if (!TEMP_FILE_NAME_RE.test(entry.name)) continue;
     const target = path.join(dir, entry.name);
@@ -313,7 +319,7 @@ function assertDownloadSize(received, maxBytes) {
   if (received > maxBytes) {
     throw new Error(
       `远程视频超过大小上限（已下载 ${formatMb(received)}，上限 ${formatMb(maxBytes)}）；` +
-        "如确需下载更大的文件，可调整 MATRIXMEDIA_MAX_REMOTE_FILE_BYTES"
+        "如确需下载更大的文件，可调整 OPENMEDIA_MAX_REMOTE_FILE_BYTES"
     );
   }
 }

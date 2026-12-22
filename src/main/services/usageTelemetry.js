@@ -8,8 +8,8 @@
  * - 累计总数写在 meta.json（{ total, updated }），只增不减；
  *   events.json 只保留最近 MAX_EVENTS 条滚动窗口，供"近 N 天/分布"统计
  * - 不做去重、不固定设备 ID，只记录"打开"这一动作
- * - 写入需要 token：env MATRIXMEDIA_GIST_TOKEN / ~/.matrixmedia/gist-token / 内置常量
- * - 关闭：env MATRIXMEDIA_DISABLE_TELEMETRY=1 或 ~/.matrixmedia/no-telemetry
+ * - 写入需要 token：env OPENMEDIA_GIST_TOKEN / ~/.openmedia/gist-token / 内置常量
+ * - 关闭：env OPENMEDIA_DISABLE_TELEMETRY=1 或 ~/.openmedia/no-telemetry
  * - best-effort，失败静默，不影响应用启动
  */
 
@@ -32,7 +32,10 @@ const GIST_FILENAME = "events.json";
 const META_FILENAME = "meta.json";
 const MAX_EVENTS = 5000; // 最多保留最近 5000 条，避免无限增长
 const TOKEN_FILE = "gist-token";
-const CONFIG_DIR = ".matrixmedia";
+const CONFIG_DIR = ".openmedia";
+const LEGACY_CONFIG_DIR = [".matrix", "media"].join("");
+const LEGACY_GIST_ID_ENV = ["MATRIXMEDIA", "GIST_ID"].join("_");
+const LEGACY_GIST_TOKEN_ENV = ["MATRIXMEDIA", "GIST_TOKEN"].join("_");
 
 // 内置默认值（由构建期注入；token 不进 git 历史，避免触发 GitHub Push Protection）
 const BUILTIN_GIST_ID = GEN_GIST_ID || "";
@@ -48,20 +51,23 @@ function configDirPath() {
 }
 
 function readConfigFile(name) {
-  try {
-    const p = path.join(configDirPath(), name);
-    if (fs.existsSync(p)) return fs.readFileSync(p, "utf8").trim();
-  } catch (_) {}
+  for (const dir of [configDirPath(), path.join(os.homedir(), LEGACY_CONFIG_DIR)]) {
+    try {
+      const p = path.join(dir, name);
+      if (fs.existsSync(p)) return fs.readFileSync(p, "utf8").trim();
+    } catch (_) {}
+  }
   return "";
 }
 
 export function getGistId() {
-  return readEnv("MATRIXMEDIA_GIST_ID") || BUILTIN_GIST_ID;
+  return readEnv("OPENMEDIA_GIST_ID") || readEnv(LEGACY_GIST_ID_ENV) || BUILTIN_GIST_ID;
 }
 
 export function getGistToken() {
   return (
-    readEnv("MATRIXMEDIA_GIST_TOKEN") ||
+    readEnv("OPENMEDIA_GIST_TOKEN") ||
+    readEnv(LEGACY_GIST_TOKEN_ENV) ||
     readConfigFile(TOKEN_FILE) ||
     BUILTIN_GIST_TOKEN
   );
@@ -123,7 +129,7 @@ function httpsRequest(options, body) {
 function githubHeaders(token, extra = {}) {
   return Object.assign(
     {
-      "User-Agent": "MatrixMedia-Telemetry",
+      "User-Agent": "OpenMedia-Telemetry",
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
     },

@@ -32,10 +32,10 @@ function resolveWindowsWindowIcon() {
   if (!platform().includes("win32")) return undefined;
   const nextToExe = path.join(
     path.dirname(process.execPath),
-    "matrixmedia.ico"
+    "openmedia.ico"
   );
   if (fs.existsSync(nextToExe)) return nextToExe;
-  const inResources = path.join(process.resourcesPath, "matrixmedia.ico");
+  const inResources = path.join(process.resourcesPath, "openmedia.ico");
   if (fs.existsSync(inResources)) return inResources;
   const dev = path.join(__dirname, "../../lib/icons/icon.ico");
   if (fs.existsSync(dev)) return dev;

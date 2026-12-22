@@ -22,14 +22,14 @@ try {
   assert.strictEqual(setTelemetryEnabled(true, options).enabled, true);
   assert.ok(!fs.existsSync(marker));
   setTelemetryEnabled(true, options);
-  const forced = { configDir, env: { MATRIXMEDIA_DISABLE_TELEMETRY: "1" } };
+  const forced = { configDir, env: { OPENMEDIA_DISABLE_TELEMETRY: "1" } };
   assert.deepStrictEqual(getTelemetryPreference(forced), { enabled: false, enforcedByEnvironment: true });
   assert.throws(() => setTelemetryEnabled(true, forced), /环境变量/);
   assert.strictEqual(setTelemetryEnabled(false, forced).enabled, false);
   for (const invalid of ["false", 0, null, undefined]) {
     assert.throws(() => setTelemetryEnabled(invalid, options), /布尔值/);
   }
-  assert.strictEqual(getTelemetryPreference({ configDir, env: { MATRIXMEDIA_DISABLE_TELEMETRY: " " } }).enforcedByEnvironment, false);
+  assert.strictEqual(getTelemetryPreference({ configDir, env: { OPENMEDIA_DISABLE_TELEMETRY: " " } }).enforcedByEnvironment, false);
   console.log("test-telemetry-preference: 全部断言通过");
 } finally {
   // 仅清理本测试创建的临时文件和空目录。

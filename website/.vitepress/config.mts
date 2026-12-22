@@ -1,14 +1,14 @@
 import { defineConfig } from "vitepress";
 
-const siteUrl = "https://hanliang97.github.io/MatrixMedia/";
-const siteTitle = "矩媒 MatrixMedia — 自媒体矩阵批量发布工具";
+const siteUrl = "https://github.com/EraAICode/OpenMedia";
+const siteTitle = "OpenMedia — 自媒体矩阵批量发布工具";
 const siteDescription =
-  "矩媒 MatrixMedia：开源自媒体矩阵工具。支持抖音、快手、小红书、视频号、B站、百家号、头条、番茄视频等多平台批量发布，提供 GUI、CLI、HTTP API 与 MCP，便于脚本与 AI 智能体编排。";
+  "OpenMedia：开源自媒体矩阵工具。支持抖音、快手、小红书、视频号、B站、百家号、头条、番茄视频等多平台批量发布，提供 GUI、CLI、HTTP API 与 MCP，便于脚本与 AI 智能体编排。";
 
 export default defineConfig({
-  base: "/MatrixMedia/",
+  base: "/OpenMedia/",
   lang: "zh-CN",
-  title: "矩媒 MatrixMedia",
+  title: "OpenMedia",
   description: siteDescription,
   cleanUrls: true,
   lastUpdated: true,
@@ -24,7 +24,7 @@ export default defineConfig({
   },
 
   head: [
-    ["link", { rel: "icon", href: "/MatrixMedia/favicon.ico" }],
+    ["link", { rel: "icon", href: "/OpenMedia/favicon.ico" }],
     [
       "meta",
       {
@@ -42,7 +42,7 @@ export default defineConfig({
     ["meta", { name: "robots", content: "index,follow" }],
     ["meta", { name: "theme-color", content: "#0f766e" }],
     ["meta", { property: "og:type", content: "website" }],
-    ["meta", { property: "og:site_name", content: "矩媒 MatrixMedia" }],
+    ["meta", { property: "og:site_name", content: "OpenMedia" }],
     ["meta", { property: "og:title", content: siteTitle }],
     ["meta", { property: "og:description", content: siteDescription }],
     ["meta", { property: "og:url", content: siteUrl }],
@@ -61,7 +61,7 @@ export default defineConfig({
 
   themeConfig: {
     logo: "/logo.png",
-    siteTitle: "矩媒 MatrixMedia",
+    siteTitle: "OpenMedia",
     outline: { label: "本页目录" },
     lastUpdated: { text: "最后更新" },
     docFooter: { prev: "上一页", next: "下一页" },
@@ -93,17 +93,17 @@ export default defineConfig({
         items: [
           {
             text: "GitHub Releases",
-            link: "https://github.com/hanliang97/MatrixMedia/releases",
+            link: "https://github.com/EraAICode/OpenMedia/releases",
           },
           {
             text: "Gitee Releases",
-            link: "https://gitee.com/gzlingyi_0/pubtw/releases/",
+            link: "https://github.com/EraAICode/OpenMedia/releases/",
           },
         ],
       },
       {
         text: "GitHub",
-        link: "https://github.com/hanliang97/MatrixMedia",
+        link: "https://github.com/EraAICode/OpenMedia",
       },
     ],
 
@@ -146,13 +146,13 @@ export default defineConfig({
     },
 
     socialLinks: [
-      { icon: "github", link: "https://github.com/hanliang97/MatrixMedia" },
+      { icon: "github", link: "https://github.com/EraAICode/OpenMedia" },
     ],
 
     footer: {
       message: "开源自媒体矩阵批量发布工具 · GPL-2.0",
       copyright:
-        'Copyright © MatrixMedia · <a href="https://github.com/hanliang97/MatrixMedia">GitHub</a>',
+        'Copyright © OpenMedia · <a href="https://github.com/EraAICode/OpenMedia">GitHub</a>',
     },
 
     search: {
@@ -191,7 +191,7 @@ export default defineConfig({
         "meta",
         {
           property: "og:title",
-          content: `${pageData.title} | 矩媒 MatrixMedia`,
+          content: `${pageData.title} | OpenMedia`,
         },
       ]);
     }
@@ -202,7 +202,7 @@ export default defineConfig({
     const jsonLd = {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      name: "矩媒 MatrixMedia",
+      name: "OpenMedia",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Windows, macOS, Linux",
       offers: {
@@ -212,9 +212,9 @@ export default defineConfig({
       },
       description: siteDescription,
       url: siteUrl,
-      downloadUrl: "https://github.com/hanliang97/MatrixMedia/releases",
+      downloadUrl: "https://github.com/EraAICode/OpenMedia/releases",
       license: "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
-      codeRepository: "https://github.com/hanliang97/MatrixMedia",
+      codeRepository: "https://github.com/EraAICode/OpenMedia",
     };
     return [
       ["script", { type: "application/ld+json" }, JSON.stringify(jsonLd)],

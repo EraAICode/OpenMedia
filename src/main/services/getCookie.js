@@ -87,7 +87,7 @@ async function fetchFreshLoginRows() {
   if (!freshRowsPromise) {
     const outFile = path.join(
       app.getPath("temp"),
-      `matrixmedia-accounts-${process.pid}-${Date.now()}.json`
+      `openmedia-accounts-${process.pid}-${Date.now()}.json`
     );
     freshRowsPromise = spawnAccountsCliJson(outFile)
       .catch((e) => {

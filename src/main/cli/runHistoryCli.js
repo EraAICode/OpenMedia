@@ -6,7 +6,10 @@ import { app } from "electron";
 
 function getPushDataDir() {
   const documents = app.getPath("documents");
-  return path.join(documents, "MatrixMedia", "data", "pushData");
+  const primary = path.join(documents, "OpenMedia", "data", "pushData");
+  if (fs.existsSync(primary) && fs.readdirSync(primary).length > 0) return primary;
+  const legacy = path.join(documents, ["Matrix", "Media"].join(""), "data", "pushData");
+  return fs.existsSync(legacy) ? legacy : primary;
 }
 
 function parseDate(s) {

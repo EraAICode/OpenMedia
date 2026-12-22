@@ -25,7 +25,7 @@ export interface Job {
 
 /** Max time a tool call blocks before handing back a jobId. Keep well under the 30s budget. */
 export function inlineWaitMs(): number {
-  const v = Number(process.env.MATRIXMEDIA_INLINE_WAIT_MS);
+  const v = Number(process.env.OPENMEDIA_INLINE_WAIT_MS);
   return Number.isFinite(v) && v >= 0 ? v : 20000;
 }
 export const MAX_STATUS_WAIT_MS = 25000;

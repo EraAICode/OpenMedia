@@ -13,7 +13,7 @@ function fmt(result: { exitCode: number; lastJson: unknown; stderr: string }): s
 export const getAccountStatsTool: Tool = {
   name: 'get_account_stats',
   description:
-    'Read MatrixMedia account stats (fans/plays/likes/comments/favorites) from the local snapshot. ' +
+    'Read OpenMedia account stats (fans/plays/likes/comments/favorites) from the local snapshot. ' +
     'Call sync_account_stats first if no data has been collected yet.',
   inputSchema: {
     type: 'object',
@@ -39,7 +39,7 @@ export async function handleGetAccountStats(args: Record<string, unknown>): Prom
 export const syncAccountStatsTool: Tool = {
   name: 'sync_account_stats',
   description:
-    'Collect the latest stats of one MatrixMedia account (group × platform) from the platform ' +
+    'Collect the latest stats of one OpenMedia account (group × platform) from the platform ' +
     'using its logged-in session, and persist to the local snapshot. Requires the account to be logged in the GUI.',
   inputSchema: {
     type: 'object',

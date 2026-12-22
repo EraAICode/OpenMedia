@@ -1,9 +1,9 @@
 {
   "mcpServers": {
-    "matrixmedia": {
+    "openmedia": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "matrixmedia-mcp@latest"],
+      "args": ["-y", "openmedia-mcp@latest"],
       "runtime": {
         "type": "node",
         "version": "20"

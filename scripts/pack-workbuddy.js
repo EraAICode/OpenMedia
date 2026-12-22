@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * 打包 WorkBuddy 开放平台上架用的 zip：
- *   build/workbuddy/matrixmedia-publish-skill-<ver>.zip   （技能）
- *   build/workbuddy/matrixmedia-connector-<ver>.zip       （连接器 MCP + Skill）
- *   build/workbuddy/matrixmedia-expert-<ver>.zip          （专家，内置技能副本）
+ *   build/workbuddy/openmedia-publish-skill-<ver>.zip   （技能）
+ *   build/workbuddy/openmedia-connector-<ver>.zip       （连接器 MCP + Skill）
+ *   build/workbuddy/openmedia-expert-<ver>.zip          （专家，内置技能副本）
  *
  * 用法：node scripts/pack-workbuddy.js
  */
@@ -80,13 +80,13 @@ fs.mkdirSync(outDir, { recursive: true });
 
 // ---------- 技能 ----------
 const skillParent = path.join(srcRoot, "skill");
-const skillName = "matrixmedia-publish";
+const skillName = "openmedia-publish";
 const skillFm = checkSkill(path.join(skillParent, skillName, "SKILL.md"));
 zipDir(skillParent, skillName, path.join(outDir, `${skillName}-skill-${skillFm.version}.zip`));
 
 // ---------- 连接器 ----------
 const connParent = path.join(srcRoot, "connector");
-const connName = "matrixmedia";
+const connName = "openmedia";
 const connDir = path.join(connParent, connName);
 for (const f of ["connector-meta.json", "mcp.json", "icon.svg"]) {
   if (!fs.existsSync(path.join(connDir, f))) fail(`连接器缺少必需文件 ${f}`);
@@ -107,11 +107,11 @@ if (fs.existsSync(skillsDir)) {
     if (fs.existsSync(f)) checkSkill(f);
   }
 }
-zipDir(connParent, connName, path.join(outDir, `matrixmedia-connector-${meta.version}.zip`));
+zipDir(connParent, connName, path.join(outDir, `openmedia-connector-${meta.version}.zip`));
 
 // ---------- 专家 ----------
 const expertParent = path.join(srcRoot, "expert");
-const expertName = "matrixmedia-expert";
+const expertName = "openmedia-expert";
 const expertDir = path.join(expertParent, expertName);
 const plugin = readJson(path.join(expertDir, ".codebuddy-plugin", "plugin.json"));
 const rel = p => path.join(expertDir, p.replace(/^\.\//, ""));

@@ -383,7 +383,7 @@ async function runSingleFilePublishInner(
       if (found) recordId = found.id;
     }
   } catch (e) {
-    console.error("MatrixMedia: 写入 pushData 初始记录失败:", e && e.message);
+    console.error("OpenMedia: 写入 pushData 初始记录失败:", e && e.message);
   }
 
   const updateRecord = (status, message) => {
@@ -409,7 +409,7 @@ async function runSingleFilePublishInner(
         },
       });
     } catch (e) {
-      console.error("MatrixMedia: 更新 pushData 记录失败:", e && e.message);
+      console.error("OpenMedia: 更新 pushData 记录失败:", e && e.message);
     }
   };
 
@@ -424,7 +424,7 @@ async function runSingleFilePublishInner(
         try {
           options.onDone(result);
         } catch (e) {
-          console.error("MatrixMedia: 发布完成回调失败:", e && e.message);
+          console.error("OpenMedia: 发布完成回调失败:", e && e.message);
         }
       }
       if (waitForResult) resolve(result);

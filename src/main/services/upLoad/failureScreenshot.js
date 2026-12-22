@@ -7,7 +7,7 @@
  * 风控弹窗、还是元素改版。这里在失败瞬间把发布页截下来落盘，
  * 视频管理里点「失败 / 异常」次数即可回看当时的画面。
  *
- * 落盘位置与业务数据一致，放在「文档/MatrixMedia/fail-screenshots」下，
+ * 落盘位置与业务数据一致，放在「文档/OpenMedia/fail-screenshots」下，
  * 卸载应用后仍可保留，方便用户附到问题反馈里。
  */
 
@@ -39,10 +39,10 @@ export async function withScreenshotTimeout(operation, timeoutMs = FAIL_SCREENSH
 const PRUNE_LIMIT_PER_RUN = 200;
 
 const DIR_NAME = "fail-screenshots";
-const ROOT_NAME = "MatrixMedia";
+const ROOT_NAME = "OpenMedia";
 
 /**
- * 截图根目录。与 server/utils.js 的数据目录同一个父级（文档/MatrixMedia）。
+ * 截图根目录。与 server/utils.js 的数据目录同一个父级（文档/OpenMedia）。
  * 非 Electron 环境（单测）回退到模块同级目录，便于直接跑 node 脚本。
  */
 export function getFailScreenshotDir() {

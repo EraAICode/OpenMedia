@@ -1,24 +1,24 @@
 !include "WinMessages.nsh"
 
 !macro customInstall
-  ; 安装后将应用安装目录加入当前用户 PATH，便于直接执行 `matrixmedia cli ...`
+  ; 安装后将应用安装目录加入当前用户 PATH，便于直接执行 `openmedia cli ...`
   nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "$$ErrorActionPreference = ''Stop''; $$dir = [System.IO.Path]::GetFullPath(''$INSTDIR''); $$path = [Environment]::GetEnvironmentVariable(''Path'', ''User''); $$parts = @(); if (-not [string]::IsNullOrWhiteSpace($$path)) { $$parts = $$path -split ''\;'' | ForEach-Object { $$_.Trim() } | Where-Object { $$_ -ne '''' } }; if ($$parts -notcontains $$dir) { $$parts += $$dir }; [Environment]::SetEnvironmentVariable(''Path'', ([string]::Join('';'', ($$parts | Select-Object -Unique))), ''User'')"'
   Pop $0
 
   ; 通知系统刷新环境变量（新开的终端可立即读取）
   System::Call 'user32::SendMessageTimeoutW(p 0xffff, i ${WM_SETTINGCHANGE}, p 0, w "Environment", i 0, i 5000, *p .r0)'
 
-  ; 覆盖 installer 已创建的快捷方式，图标用 exe 旁 matrixmedia.ico 或 resources 下副本
+  ; 覆盖 installer 已创建的快捷方式，图标用 exe 旁 openmedia.ico 或 resources 下副本
   !ifndef BUILD_UNINSTALLER
   StrCpy $R9 ""
-  IfFileExists "$INSTDIR\matrixmedia.ico" mmIcoRoot
-  IfFileExists "$INSTDIR\resources\matrixmedia.ico" mmIcoRes
+  IfFileExists "$INSTDIR\openmedia.ico" mmIcoRoot
+  IfFileExists "$INSTDIR\resources\openmedia.ico" mmIcoRes
   Goto mmIcoChosen
   mmIcoRoot:
-    StrCpy $R9 "$INSTDIR\matrixmedia.ico"
+    StrCpy $R9 "$INSTDIR\openmedia.ico"
     Goto mmIcoChosen
   mmIcoRes:
-    StrCpy $R9 "$INSTDIR\resources\matrixmedia.ico"
+    StrCpy $R9 "$INSTDIR\resources\openmedia.ico"
   mmIcoChosen:
   StrCmp $R9 "" mmAfterShortcuts
 

@@ -86,8 +86,8 @@ onMounted(() => { fetchGist() })
     <div v-if="!configOk" class="aub-empty">
       ⚠️ 维护者尚未配置 GIST_ID。请在
       <code>website/.vitepress/theme/components/ActiveUsersBoard.vue</code> 顶部填入公开 Gist id，
-      并在 Electron 端设置相同的 <code>MATRIXMEDIA_GIST_ID</code> 与
-      <code>MATRIXMEDIA_GIST_TOKEN</code>。
+      并在 Electron 端设置相同的 <code>OPENMEDIA_GIST_ID</code> 与
+      <code>OPENMEDIA_GIST_TOKEN</code>。
     </div>
 
     <template v-else>

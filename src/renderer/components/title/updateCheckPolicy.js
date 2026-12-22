@@ -1,4 +1,4 @@
-export const UPDATE_CHECK_DATE_KEY = "matrixmedia-update-check-date";
+export const UPDATE_CHECK_DATE_KEY = "openmedia-update-check-date";
 
 export function getUpdateCheckDate(now = new Date()) {
   const date = now instanceof Date ? now : new Date(now);

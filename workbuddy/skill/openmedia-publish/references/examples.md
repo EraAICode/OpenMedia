@@ -1,21 +1,21 @@
 # Examples
 
-> Examples below assume `matrixmedia` is on PATH. On Windows the NSIS installer
+> Examples below assume `openmedia` is on PATH. On Windows the NSIS installer
 > handles this automatically. On macOS, the user runs once:
 >
 > ```bash
-> sudo ln -sf /Applications/matrixmedia.app/Contents/MacOS/matrixmedia /usr/local/bin/matrixmedia
+> sudo ln -sf /Applications/OpenMedia.app/Contents/MacOS/openmedia /usr/local/bin/openmedia
 > ```
 >
-> Without the symlink, replace every `matrixmedia` below with
-> `/Applications/matrixmedia.app/Contents/MacOS/matrixmedia`.
+> Without the symlink, replace every `openmedia` below with
+> `/Applications/OpenMedia.app/Contents/MacOS/openmedia`.
 
 ## Example 1: Minimal publish
 
 User intent: 发布抖音视频，已登录。
 
 ```bash
-matrixmedia cli publish \
+openmedia cli publish \
   -p dy \
   --phone 13800138000 \
   -f "/Users/me/videos/demo.mp4" \
@@ -27,15 +27,15 @@ matrixmedia cli publish \
 User intent: 首次登录后发布抖音。
 
 ```bash
-matrixmedia cli login -p dy --phone 13800138000
+openmedia cli login -p dy --phone 13800138000
 
-matrixmedia cli publish \
+openmedia cli publish \
   -p dy \
   --phone 13800138000 \
   -f "/Users/me/videos/demo.mp4" \
-  -t "矩媒CLI发布演示" \
+  -t "OpenMediaCLI发布演示" \
   --name "CLI演示任务" \
-  --tags "#开源 #CLI #自动化 #矩媒"
+  --tags "#开源 #CLI #自动化 #OpenMedia"
 ```
 
 ## Example 2b: Login then publish (视频号)
@@ -44,25 +44,25 @@ User intent: 首次登录后发布视频号。
 
 ```bash
 # 终端二维码登录（无弹窗，透明窗口）
-matrixmedia cli login -p sph --phone 13800138000
+openmedia cli login -p sph --phone 13800138000
 
 # 或弹出可见窗口登录
-matrixmedia cli login -p sph --phone 13800138000 --show
+openmedia cli login -p sph --phone 13800138000 --show
 
-matrixmedia cli publish \
+openmedia cli publish \
   -p sph \
   --phone 13800138000 \
   -f "/Users/me/videos/demo.mp4" \
-  -t "矩媒CLI发布演示" \
+  -t "OpenMediaCLI发布演示" \
   --description "CLI发布演示简介" \
   --short-title "CLI发布测试" \
-  --tags "#开源 #CLI #自动化 #矩媒"
+  --tags "#开源 #CLI #自动化 #OpenMedia"
 ```
 
 ## Example 3: Show window for debugging
 
 ```bash
-matrixmedia cli publish \
+openmedia cli publish \
   -p dy \
   --phone 13800138000 \
   -f "/Users/me/videos/demo.mp4" \
@@ -76,7 +76,7 @@ matrixmedia cli publish \
 User intent: 每天早上快速看一遍哪些账号掉登录了。
 
 ```bash
-matrixmedia cli accounts --logged-out
+openmedia cli accounts --logged-out
 ```
 
 Output (table mode):
@@ -93,7 +93,7 @@ Output (table mode):
 User intent: 给上层调度系统喂当前登录态快照。
 
 ```bash
-matrixmedia cli accounts --json > /tmp/mm-accounts.json
+openmedia cli accounts --json > /tmp/mm-accounts.json
 ```
 
 Each row: `{ phone, pt, partition, loggedIn, reason, expireAt, createdAt }`.
@@ -103,13 +103,13 @@ Each row: `{ phone, pt, partition, loggedIn, reason, expireAt, createdAt }`.
 User intent: 这周抖音发布失败的都是啥。
 
 ```bash
-matrixmedia cli history -p dy -s failed -d 7
+openmedia cli history -p dy -s failed -d 7
 ```
 
 ## Example 7: Explicit date range + machine output
 
 ```bash
-matrixmedia cli history \
+openmedia cli history \
   --since 2026-04-01 \
   --until 2026-04-18 \
   --json > /tmp/mm-april-history.json
@@ -120,7 +120,7 @@ matrixmedia cli history \
 User intent: 发布视频号视频，长标题 + 单独短标 + 3 个标签。
 
 ```bash
-matrixmedia cli publish \
+openmedia cli publish \
   -p sph \
   --phone 13800138000 \
   -f "/Users/me/videos/run5km.mp4" \
@@ -142,7 +142,7 @@ Why it matters:
 抖音把 `--description` 与 `--tags` 拼成正文。想做 hashtag 显式加 `#`：
 
 ```bash
-matrixmedia cli publish \
+openmedia cli publish \
   -p dy \
   --phone 13800138000 \
   -f "/Users/me/videos/demo.mp4" \
@@ -156,7 +156,7 @@ matrixmedia cli publish \
 bilibili 的标签是独立输入 + 回车的控件，前导 `#` 会被剥掉，直接写词：
 
 ```bash
-matrixmedia cli publish \
+openmedia cli publish \
   -p blbl \
   --phone 13800138000 \
   -f "/Users/me/videos/demo.mp4" \
@@ -169,7 +169,7 @@ matrixmedia cli publish \
 当前 `upLoad/bjh.js` 没有写入 tag 逻辑；不要在这里浪费时间编标签，写好标题 + 地址即可：
 
 ```bash
-matrixmedia cli publish \
+openmedia cli publish \
   -p bjh \
   --phone 13800138000 \
   -f "/Users/me/videos/demo.mp4" \
@@ -183,20 +183,20 @@ User intent: 发布前顺手核一次登录态。
 
 ```bash
 # 1) 检查账号在线
-matrixmedia cli accounts -p dy --phone 13800138000
+openmedia cli accounts -p dy --phone 13800138000
 
 # 2) 若返回「未登录」，先扫码登录
-matrixmedia cli login -p dy --phone 13800138000
+openmedia cli login -p dy --phone 13800138000
 
 # 3) 发布
-matrixmedia cli publish \
+openmedia cli publish \
   -p dy \
   --phone 13800138000 \
   -f "/Users/me/videos/demo.mp4" \
   -t "今日发布"
 
 # 4) 回查最近一条记录
-matrixmedia cli history --phone 13800138000 -p dy -n 1
+openmedia cli history --phone 13800138000 -p dy -n 1
 ```
 
 ## Example 13: Pre-publish preflight (视频号)
@@ -205,21 +205,21 @@ User intent: 视频号发布前检查并登录。
 
 ```bash
 # 1) 检查账号在线
-matrixmedia cli accounts -p sph --phone 13800138000
+openmedia cli accounts -p sph --phone 13800138000
 
 # 2) 若返回「未登录」，CLI 扫码登录（终端 QR）
-matrixmedia cli login -p sph --phone 13800138000
+openmedia cli login -p sph --phone 13800138000
 
 # 3) 发布
-matrixmedia cli publish \
+openmedia cli publish \
   -p sph \
   --phone 13800138000 \
   -f "/Users/me/videos/demo.mp4" \
   -t "视频号发布测试" \
   --description "视频号发布测试简介" \
   --short-title "发布测试" \
-  --tags "#测试 #矩媒"
+  --tags "#测试 #OpenMedia"
 
 # 4) 回查最近一条记录
-matrixmedia cli history --phone 13800138000 -p sph -n 1
+openmedia cli history --phone 13800138000 -p sph -n 1
 ```

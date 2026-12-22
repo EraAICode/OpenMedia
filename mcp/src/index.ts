@@ -26,12 +26,14 @@ import {
   handleReplyComment,
 } from './tools/comments.js';
 
-// 评论专用实例（MM_MCP_COMMENTS_ONLY=1）：只暴露 comments 两个 tool，
-// 避免与安装版 matrixmedia server 的发布类 tool 重复/误路由到 dev CLI。
-const COMMENTS_ONLY = process.env.MM_MCP_COMMENTS_ONLY === '1';
+// 评论专用实例（OPENMEDIA_MCP_COMMENTS_ONLY=1，兼容旧变量 MM_MCP_COMMENTS_ONLY=1）：
+// 只暴露 comments 两个 tool，避免与安装版 openmedia server 的发布类 tool 重复。
+const COMMENTS_ONLY =
+  process.env.OPENMEDIA_MCP_COMMENTS_ONLY === '1' ||
+  process.env.MM_MCP_COMMENTS_ONLY === '1';
 
 const server = new Server(
-  { name: 'matrixmedia', version: '0.3.0' },
+  { name: 'openmedia', version: '0.3.0' },
   { capabilities: { tools: {} } }
 );
 

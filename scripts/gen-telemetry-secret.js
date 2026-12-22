@@ -5,7 +5,7 @@
  * token 永不进 git 历史，避免触发 GitHub Push Protection。
  *
  * 来源优先级：
- *   1. 环境变量 MATRIXMEDIA_GIST_ID / MATRIXMEDIA_GIST_TOKEN
+ *   1. 环境变量 OPENMEDIA_GIST_ID / OPENMEDIA_GIST_TOKEN
  *   2. scripts/telemetry-secret.json（gitignored，维护者本地维护）
  *   3. 空字符串（未配置则跳过上报）
  */
@@ -32,8 +32,8 @@ function esc(s) {
 
 function main() {
   const local = readLocalJson();
-  const gistId = process.env.MATRIXMEDIA_GIST_ID || local.gistId || "";
-  const gistToken = process.env.MATRIXMEDIA_GIST_TOKEN || local.gistToken || "";
+  const gistId = process.env.OPENMEDIA_GIST_ID || local.gistId || "";
+  const gistToken = process.env.OPENMEDIA_GIST_TOKEN || local.gistToken || "";
 
   const content =
     "// 此文件由 scripts/gen-telemetry-secret.js 自动生成，请勿提交。\n" +

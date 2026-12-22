@@ -1,6 +1,6 @@
 ---
 title: 快速开始
-description: 下载安装矩媒 MatrixMedia，并了解 GUI、CLI、HTTP API 与 MCP 的上手路径。
+description: 下载安装OpenMedia，并了解 GUI、CLI、HTTP API 与 MCP 的上手路径。
 ---
 
 # 快速开始
@@ -9,18 +9,18 @@ description: 下载安装矩媒 MatrixMedia，并了解 GUI、CLI、HTTP API 与
 
 | 渠道                   | 地址                                                                                             |
 | ---------------------- | ------------------------------------------------------------------------------------------------ |
-| GitHub Releases        | [github.com/hanliang97/MatrixMedia/releases](https://github.com/hanliang97/MatrixMedia/releases) |
-| Gitee Releases（国内） | [gitee.com/gzlingyi_0/pubtw/releases](https://gitee.com/gzlingyi_0/pubtw/releases/)              |
+| GitHub Releases        | [github.com/EraAICode/OpenMedia/releases](https://github.com/EraAICode/OpenMedia/releases) |
+| Gitee Releases（国内） | [gitee.com/gzlingyi_0/pubtw/releases](https://github.com/EraAICode/OpenMedia/releases/)              |
 
 支持 **Windows**、**macOS**、**Linux**（x64 / arm64）。Linux 提供多种安装包，见下文。
 
 ## Windows
 
-下载 `MatrixMedia-<version>-win-x64.exe`，双击安装即可。
+下载 `OpenMedia-<version>-win-x64.exe`，双击安装即可。
 
 ## macOS
 
-Intel 下载 `MatrixMedia-<version>-mac-x64.dmg`，Apple Silicon 下载 `MatrixMedia-<version>-mac-arm64.dmg`，拖入「应用程序」。首次打开若提示无法验证，在「系统设置 → 隐私与安全性」点击「仍要打开」。
+Intel 下载 `OpenMedia-<version>-mac-x64.dmg`，Apple Silicon 下载 `OpenMedia-<version>-mac-arm64.dmg`，拖入「应用程序」。首次打开若提示无法验证，在「系统设置 → 隐私与安全性」点击「仍要打开」。
 
 ## Linux
 
@@ -28,10 +28,10 @@ Linux 提供四种安装包，按发行版选择：
 
 | 包格式                                 | 适用发行版                     | 安装命令                                                            |
 | -------------------------------------- | ------------------------------ | ------------------------------------------------------------------- |
-| `MatrixMedia-<ver>-linux-x64.AppImage` | 通用（免安装）                 | `chmod +x *.AppImage && ./MatrixMedia-*.AppImage`                   |
-| `MatrixMedia-<ver>-linux-x64.deb`      | Debian / Ubuntu                | `sudo dpkg -i MatrixMedia-*.deb`                                    |
-| `MatrixMedia-<ver>-linux-x64.rpm`      | Fedora / RHEL / openSUSE       | `sudo rpm -i MatrixMedia-*.rpm`                                     |
-| `MatrixMedia-<ver>-linux-x64.tar.gz`   | 便携版（任意发行版，CLI 友好） | `tar -xzf MatrixMedia-*.tar.gz -C ~/mm && cd ~/mm && ./matrixmedia` |
+| `OpenMedia-<ver>-linux-x64.AppImage` | 通用（免安装）                 | `chmod +x *.AppImage && ./OpenMedia-*.AppImage`                   |
+| `OpenMedia-<ver>-linux-x64.deb`      | Debian / Ubuntu                | `sudo dpkg -i OpenMedia-*.deb`                                    |
+| `OpenMedia-<ver>-linux-x64.rpm`      | Fedora / RHEL / openSUSE       | `sudo rpm -i OpenMedia-*.rpm`                                     |
+| `OpenMedia-<ver>-linux-x64.tar.gz`   | 便携版（任意发行版，CLI 友好） | `tar -xzf OpenMedia-*.tar.gz -C ~/mm && cd ~/mm && ./openmedia` |
 
 > arm64 设备（如树莓派、ARM 服务器）请下载文件名含 `arm64` 的对应包。
 
@@ -54,29 +54,29 @@ sudo dnf install gtk3 libnotify nss libXScrnSaver libXtst xdg-utils \
 很多 Linux 用户无图形环境，只想用 CLI。便携包解压后直接调用：
 
 ```bash
-tar -xzf MatrixMedia-<version>-linux-x64.tar.gz -C ~/matrixmedia
-cd ~/matrixmedia
+tar -xzf OpenMedia-<version>-linux-x64.tar.gz -C ~/openmedia
+cd ~/openmedia
 
 # 查看帮助
-./matrixmedia cli --help
+./openmedia cli --help
 
 # 抖音登录（终端二维码）
-./matrixmedia cli login -p dy --phone 13800138000
+./openmedia cli login -p dy --phone 13800138000
 
 # 发布
-./matrixmedia cli publish --help
+./openmedia cli publish --help
 
 # 账号状态 / 历史
-./matrixmedia cli accounts --json
-./matrixmedia cli history --json
+./openmedia cli accounts --json
+./openmedia cli history --json
 ```
 
 为方便使用，可加入 `PATH`：
 
 ```bash
-sudo ln -sf "$PWD/matrixmedia" /usr/local/bin/matrixmedia
+sudo ln -sf "$PWD/openmedia" /usr/local/bin/openmedia
 # 之后可直接
-matrixmedia cli publish --help
+openmedia cli publish --help
 ```
 
 完整 CLI 说明见 [CLI 参考](/reference/cli)。
@@ -95,10 +95,10 @@ matrixmedia cli publish --help
 
 ```bash
 # 抖音登录（终端二维码）
-matrixmedia cli login -p dy --phone 13800138000
+openmedia cli login -p dy --phone 13800138000
 
 # 发布（示例，参数以 --help 为准）
-matrixmedia cli publish --help
+openmedia cli publish --help
 ```
 
 发布字段与 GUI 一致：`--title` 标题、`--description` 简介、`--short-title` 仅视频号短标题、`--tags` 标签。完整说明见 [CLI 参考](/reference/cli)。
@@ -122,5 +122,5 @@ GUI 启动后，本机默认监听 `http://127.0.0.1:30088`，可通过 `POST /p
 ## 更多文档
 
 - 国内 Wiki：[Gitee Wiki](https://gitee.com/gzlingyi_0/pubtw/wikis/pages?sort_id=14772656&doc_id=7335804)
-- 源码仓库：[GitHub · MatrixMedia](https://github.com/hanliang97/MatrixMedia)
-- 官网文档：[hanliang97.github.io/MatrixMedia](https://hanliang97.github.io/MatrixMedia/)
+- 源码仓库：[GitHub · OpenMedia](https://github.com/EraAICode/OpenMedia)
+- 官网文档：[hanliang97.github.io/OpenMedia](https://github.com/EraAICode/OpenMedia)

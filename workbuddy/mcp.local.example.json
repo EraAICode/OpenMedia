@@ -1,9 +1,9 @@
 {
   "mcpServers": {
-    "matrixmedia": {
+    "openmedia": {
       "type": "stdio",
       "command": "node",
-      "args": ["/ABSOLUTE/PATH/TO/MatrixMedia/mcp/dist/index.js"],
+      "args": ["/ABSOLUTE/PATH/TO/OpenMedia/mcp/dist/index.js"],
       "timeout": 60000
     }
   }

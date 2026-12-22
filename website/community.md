@@ -1,6 +1,6 @@
 ---
 title: 社区 · 打开统计
-description: 矩媒 MatrixMedia 匿名打开次数统计看板（基于 GitHub Gist）。
+description: OpenMedia 匿名打开次数统计看板（基于 GitHub Gist）。
 ---
 
 # 社区 · 打开统计
@@ -10,7 +10,7 @@ description: 矩媒 MatrixMedia 匿名打开次数统计看板（基于 GitHub G
   <a href="/feature-wall" class="community-tab">需求墙</a>
 </div>
 
-本页展示所有打开过 MatrixMedia Electron 应用的**匿名**统计数据。数据通过 GitHub API 从一个公开 Gist 读取，每次应用启动（GUI / CLI）会追加一条事件，**不做去重**，仅记录"打开"这一动作。**累计打开次数**为只增不减的真实总数；明细事件为滚动窗口，只保留最近 5000 条，用于计算"近 N 天"与各项分布。
+本页展示所有打开过 OpenMedia Electron 应用的**匿名**统计数据。数据通过 GitHub API 从一个公开 Gist 读取，每次应用启动（GUI / CLI）会追加一条事件，**不做去重**，仅记录"打开"这一动作。**累计打开次数**为只增不减的真实总数；明细事件为滚动窗口，只保留最近 5000 条，用于计算"近 N 天"与各项分布。
 
 <ActiveUsersBoard />
 
@@ -25,8 +25,8 @@ description: 矩媒 MatrixMedia 匿名打开次数统计看板（基于 GitHub G
 
 如果你不希望上报匿名打开事件，任选其一：
 
-1. 设置环境变量 `MATRIXMEDIA_DISABLE_TELEMETRY=1`
-2. 在用户主目录创建文件 `~/.matrixmedia/no-telemetry`（内容任意）
+1. 设置环境变量 `OPENMEDIA_DISABLE_TELEMETRY=1`
+2. 在用户主目录创建文件 `~/.openmedia/no-telemetry`（内容任意）
 
 ## 自建统计（维护者）
 
@@ -36,9 +36,9 @@ description: 矩媒 MatrixMedia 匿名打开次数统计看板（基于 GitHub G
 2. 记下 Gist id（URL 中 `/` 后的那串）。
 3. 创建一个有 `gist` 权限的 GitHub Token。
 4. 在 Electron 端设置环境变量：
-   - `MATRIXMEDIA_GIST_ID=<gist id>`
-   - `MATRIXMEDIA_GIST_TOKEN=<token>`
-   或把 token 放到 `~/.matrixmedia/gist-token` 文件中。
+   - `OPENMEDIA_GIST_ID=<gist id>`
+   - `OPENMEDIA_GIST_TOKEN=<token>`
+   或把 token 放到 `~/.openmedia/gist-token` 文件中。
 5. 在 `website/.vitepress/theme/utils/gistStats.js` 中把 `GIST_ID`、`GIST_OWNER` 填为同一 gist 的 id 与所属用户名。
 6. 需求墙共用同一 gist：再创建一个文件 `requirements.json`，初始内容为 `[]`。
 

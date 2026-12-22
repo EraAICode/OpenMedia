@@ -86,7 +86,7 @@
           <span class="card-sub">stdio · 10 个标准 Tool</span>
         </div>
         <p class="section-tip">
-          构建内置 <code>mcp/</code> 子包后，可在 Claude Desktop、Cursor、Cline、Antigravity 等 MCP 客户端中直接调用 OpenMedia。MCP 通过 stdio 调起 CLI 子进程，不直接请求 HTTP；支持环境变量 <code>MATRIXMEDIA_DIR</code> 指定源码仓库（开发模式）或 <code>MATRIXMEDIA_BIN</code> 指定可执行文件。
+          构建内置 <code>mcp/</code> 子包后，可在 Claude Desktop、Cursor、Cline、Antigravity 等 MCP 客户端中直接调用 OpenMedia。MCP 通过 stdio 调起 CLI 子进程，不直接请求 HTTP；支持环境变量 <code>OPENMEDIA_DIR</code> 指定源码仓库（开发模式）或 <code>OPENMEDIA_BIN</code> 指定可执行文件。
         </p>
         <div class="code-block">
           <div class="code-label">构建</div>
@@ -102,7 +102,7 @@
           <el-table-column prop="cli" label="底层 CLI" width="195" />
         </el-table>
         <p class="section-tip" style="margin-bottom: 0">
-          提示：所有平台请先在桌面端 GUI 完成登录后再通过 MCP 调用；设置 <code>MM_MCP_COMMENTS_ONLY=1</code> 可启动仅暴露评论读写 2 个 Tool 的专用实例。
+          提示：所有平台请先在桌面端 GUI 完成登录后再通过 MCP 调用；设置 <code>OPENMEDIA_MCP_COMMENTS_ONLY=1</code> 可启动仅暴露评论读写 2 个 Tool 的专用实例。
         </p>
       </el-card>
 
@@ -586,7 +586,7 @@ export default {
       "command": "node",
       "args": ["/path/to/OpenMedia/mcp/dist/index.js"],
       "env": {
-        "MATRIXMEDIA_DIR": "/path/to/OpenMedia"
+        "OPENMEDIA_DIR": "/path/to/OpenMedia"
       }
     }
   }

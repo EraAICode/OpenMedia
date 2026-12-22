@@ -45,7 +45,7 @@ onMounted(() => {
 
 <template>
   <div class="hoc">
-    <a class="hoc-badge" href="/MatrixMedia/community" title="查看社区打开统计">
+    <a class="hoc-badge" href="/OpenMedia/community" title="查看社区打开统计">
       <span
         class="hoc-dot"
         :class="{ 'hoc-dot--live': !loading && !error }"

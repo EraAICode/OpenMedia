@@ -43,10 +43,10 @@ const { createLaunchInstallerHandler } = require(launchInstallerBundle);
     },
   });
 
-  const result = await handler(null, "/tmp/matrixmedia.dmg");
+  const result = await handler(null, "/tmp/openmedia.dmg");
 
   assert.deepStrictEqual(result, { ok: true });
-  assert.strictEqual(openedPath, "/tmp/matrixmedia.dmg");
+  assert.strictEqual(openedPath, "/tmp/openmedia.dmg");
   assert.strictEqual(quitCount, 1);
 })();
 
@@ -77,10 +77,10 @@ const { createLaunchInstallerHandler } = require(launchInstallerBundle);
     },
   });
 
-  const result = await handler(null, "C:\\Temp\\matrixmedia.exe");
+  const result = await handler(null, "C:\\Temp\\OpenMedia.exe");
 
   assert.deepStrictEqual(result, { ok: true });
-  assert.strictEqual(spawnedPath, "C:\\Temp\\matrixmedia.exe");
+  assert.strictEqual(spawnedPath, "C:\\Temp\\OpenMedia.exe");
   assert.strictEqual(unrefCalled, true);
   assert.strictEqual(quitCount, 1);
 })();

@@ -7,8 +7,8 @@ import test from 'node:test';
 import { handlePublishArticle } from '../dist/tools/publishArticle.js';
 
 async function withFakeMatrixmedia(script, fn) {
-  const dir = await mkdtemp(path.join(tmpdir(), 'matrixmedia-mcp-test-'));
-  const bin = path.join(dir, 'matrixmedia');
+  const dir = await mkdtemp(path.join(tmpdir(), 'openmedia-mcp-test-'));
+  const bin = path.join(dir, 'openmedia');
   const originalPath = process.env.PATH;
 
   await writeFile(bin, script, 'utf8');

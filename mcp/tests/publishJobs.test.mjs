@@ -58,7 +58,7 @@ function startServer(env) {
 }
 
 async function fakeBin(dir, { sleepMs, exitCode = 0, stdout }) {
-  const bin = path.join(dir, 'fake-matrixmedia');
+  const bin = path.join(dir, 'fake-openmedia');
   const counter = path.join(dir, 'count.txt');
   await writeFile(
     bin,
@@ -85,7 +85,7 @@ test('slow publish returns a jobId, dedupes retries, and resolves via get_publis
     sleepMs: 1500,
     stdout: { resultStatus: 'success', message: '上传成功' },
   });
-  const srv = startServer({ MATRIXMEDIA_BIN: bin, MATRIXMEDIA_INLINE_WAIT_MS: '200' });
+  const srv = startServer({ OPENMEDIA_BIN: bin, OPENMEDIA_INLINE_WAIT_MS: '200' });
   try {
     await srv.init();
 
@@ -120,7 +120,7 @@ test('fast publish failure is still reported inline as an error', async () => {
     exitCode: 3,
     stdout: { message: '账号未登录' },
   });
-  const srv = startServer({ MATRIXMEDIA_BIN: bin, MATRIXMEDIA_INLINE_WAIT_MS: '5000' });
+  const srv = startServer({ OPENMEDIA_BIN: bin, OPENMEDIA_INLINE_WAIT_MS: '5000' });
   try {
     await srv.init();
     const res = await srv.call('publish_video', videoArgs);
@@ -135,7 +135,7 @@ test('fast publish failure is still reported inline as an error', async () => {
 test('background failure surfaces through get_publish_status', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'mm-jobs-'));
   const { bin } = await fakeBin(dir, { sleepMs: 800, exitCode: 3, stdout: { message: '上传失败' } });
-  const srv = startServer({ MATRIXMEDIA_BIN: bin, MATRIXMEDIA_INLINE_WAIT_MS: '100' });
+  const srv = startServer({ OPENMEDIA_BIN: bin, OPENMEDIA_INLINE_WAIT_MS: '100' });
   try {
     await srv.init();
     const started = JSON.parse((await srv.call('publish_video', videoArgs)).body);

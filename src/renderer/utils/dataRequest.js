@@ -10,7 +10,7 @@ export default function (data) {
           "Content-Type": "application/json",
         };
         // 有空令牌才附带：空自定义头同样会触发 CORS 预检，多此一举
-        if (token) headers["X-Matrix-Token"] = token;
+        if (token) headers["X-OpenMedia-Token"] = token;
         return fetch("http://localhost:30088/changeData", {
           method: "POST",
           headers,

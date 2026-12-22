@@ -60,7 +60,7 @@ function run(argv) {
 }
 
 try {
-  const dir = path.join(tmp, "MatrixMedia/data/pushData");
+  const dir = path.join(tmp, "OpenMedia/data/pushData");
   fs.mkdirSync(dir, { recursive: true });
   const today = new Date();
   const pad = (n) => String(n).padStart(2, "0");

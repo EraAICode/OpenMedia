@@ -35,7 +35,7 @@ function todayLogName() {
   return `${yyyy}-${mm}-${dd}.log`;
 }
 
-const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "matrixmedia-log-test-"));
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "openmedia-log-test-"));
 const app = {
   getPath(name) {
     assert.strictEqual(name, "logs");
@@ -67,7 +67,7 @@ try {
   );
 
   const epipeTempDir = fs.mkdtempSync(
-    path.join(os.tmpdir(), "matrixmedia-epipe-test-")
+    path.join(os.tmpdir(), "openmedia-epipe-test-")
   );
   const result = spawnSync(
     process.execPath,

@@ -9,12 +9,12 @@ if (typeof electron !== "object" || !electron.app) {
   const runAsNode = process.env.ELECTRON_RUN_AS_NODE;
   if (runAsNode && String(runAsNode).trim() !== "") {
     console.error(
-      "MatrixMedia: 检测到环境变量 ELECTRON_RUN_AS_NODE 已开启，主进程会得到 npm 的 electron 路径字符串而非 API。",
+      "OpenMedia: 检测到环境变量 ELECTRON_RUN_AS_NODE 已开启，主进程会得到 npm 的 electron 路径字符串而非 API。",
       "请先取消该变量后再启动，例如：ELECTRON_RUN_AS_NODE= electron . cli publish --help"
     );
   } else {
     console.error(
-      "MatrixMedia: require('electron') 异常，请使用「electron .」从项目根启动（勿直接 electron path/to/main.js）。",
+      "OpenMedia: require('electron') 异常，请使用「electron .」从项目根启动（勿直接 electron path/to/main.js）。",
       typeof electron
     );
   }
@@ -49,7 +49,7 @@ import { checkForUpdate, downloadLatestUpdate } from "./services/updateChecker";
 
 const cliMode = isCliMode(process.argv);
 
-// 确保 dev / cli / 打包后 userData 路径一致（都用 OpenMedia，与官方矩媒 matrix-video 隔离）
+// 确保 dev / cli / 打包后 userData 路径一致（都用 OpenMedia，与官方OpenMedia matrix-video 隔离）
 // 否则 persist: partition 的 cookie 会存在不同目录，登录状态不共享
 if (app.name !== "OpenMedia") {
   app.name = "OpenMedia";

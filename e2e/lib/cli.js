@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * 矩媒 CLI 的 spawn 封装：捕获 stdout/stderr、解析最终回执 JSON、
+ * OpenMedia CLI 的 spawn 封装：捕获 stdout/stderr、解析最终回执 JSON、
  * 提取 [publish] 诊断行与 App 版本号。
  *
  * CLI 的机器可读回执是一行 JSON（channel=puppeteerFile-done）：
@@ -15,7 +15,7 @@ const { spawn } = require("child_process");
 const readline = require("readline");
 
 /**
- * 执行一条矩媒 CLI 命令
+ * 执行一条OpenMedia CLI 命令
  * @param {string} cmd 可执行文件（打包 App 的二进制，或本地 electron）
  * @param {string[]} args 完整 argv（含 "cli" 子命令；dev 模式需先带应用路径 "."）
  * @param {object} options

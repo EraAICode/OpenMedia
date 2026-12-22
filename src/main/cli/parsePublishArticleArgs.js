@@ -151,7 +151,7 @@ export function parsePublishArticleArgs(subArgv) {
   }
 
   if (out.show) {
-    console.warn("MatrixMedia: CLI publish-article 不显示浏览器窗口，已忽略 --show。");
+    console.warn("OpenMedia: CLI publish-article 不显示浏览器窗口，已忽略 --show。");
     out.show = false;
   }
 
@@ -179,8 +179,8 @@ export function publishArticleHelpText() {
   -h, --help            显示帮助
 
 示例:
-  matrixmedia cli publish-article -p juejin --phone 13800138000 -t "标题" --content "正文"
-  matrixmedia cli publish-article -p jj --phone 13800138000 -t "标题" -f ./article.md --tags "前端 Electron"
-  matrixmedia cli publish-article -p 掘金 --partition persist:13800138000掘金 -t "标题" --content "正文" --publish-at "2026-05-13 10:00:00"
+  openmedia cli publish-article -p juejin --phone 13800138000 -t "标题" --content "正文"
+  openmedia cli publish-article -p jj --phone 13800138000 -t "标题" -f ./article.md --tags "前端 Electron"
+  openmedia cli publish-article -p 掘金 --partition persist:13800138000掘金 -t "标题" --content "正文" --publish-at "2026-05-13 10:00:00"
 `.trim();
 }

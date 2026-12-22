@@ -1,19 +1,19 @@
-# dsh-plugin-matrixmedia
+# dsh-plugin-openmedia
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 插件：一键接入**矩媒 MatrixMedia MCP**（`matrixmedia-mcp`）——把视频发布到抖音 / 快手 / 视频号 / 小红书 / B站 / 百家号 / 头条 / 番茄视频，发布掘金文章，查询账号数据与发布记录。
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 插件：一键接入**OpenMedia MCP**（`openmedia-mcp`）——把视频发布到抖音 / 快手 / 视频号 / 小红书 / B站 / 百家号 / 头条 / 番茄视频，发布掘金文章，查询账号数据与发布记录。
 
 ## 前置要求
 
-1. 安装 MatrixMedia 桌面端：[GitHub Releases](https://github.com/hanliang97/MatrixMedia/releases) · [Gitee Releases](https://gitee.com/gzlingyi_0/pubtw/releases)
+1. 安装 OpenMedia 桌面端：[GitHub Releases](https://github.com/EraAICode/OpenMedia/releases) · [Gitee Releases](https://github.com/EraAICode/OpenMedia/releases)
 2. 在桌面端 GUI 中登录要发布的平台账号（MCP 运行在无头 stdio 环境，无法弹出扫码窗口）
-3. MCP Server 通过 `npx -y matrixmedia-mcp` 启动，需 Node.js ≥ 18
+3. MCP Server 通过 `npx -y openmedia-mcp` 启动，需 Node.js ≥ 18
 
 ## 安装
 
 DSH Web UI → 插件 → 添加插件 → 安装源选 Git 仓库，输入：
 
 ```
-https://github.com/hanliang97/dsh-plugin-matrixmedia
+https://github.com/EraAICode/dsh-plugin-openmedia
 ```
 
 ## 环境变量
@@ -22,18 +22,18 @@ https://github.com/hanliang97/dsh-plugin-matrixmedia
 
 | 变量 | 必填 | 说明 |
 |---|---|---|
-| `MATRIXMEDIA_BIN` | 否 | MatrixMedia 可执行文件绝对路径（自动探测失败时兜底） |
-| `MATRIXMEDIA_DIR` | 否 | 源码仓库根目录，仅开发模式（用仓库内 electron 跑 CLI） |
+| `OPENMEDIA_BIN` | 否 | OpenMedia 可执行文件绝对路径（自动探测失败时兜底） |
+| `OPENMEDIA_DIR` | 否 | 源码仓库根目录，仅开发模式（用仓库内 electron 跑 CLI） |
 
 示例：
 
 ```sh
-MATRIXMEDIA_BIN="/Applications/matrixmedia.app/Contents/MacOS/matrixmedia" npx @deepseek-ai/dsh web
+OPENMEDIA_BIN="/Applications/OpenMedia.app/Contents/MacOS/openmedia" npx @deepseek-ai/dsh web
 ```
 
 ## 工具
 
-安装后工具以 `mcp__matrixmedia__*` 形式出现在会话中：
+安装后工具以 `mcp__openmedia__*` 形式出现在会话中：
 
 | 工具 | 说明 |
 |---|---|
@@ -52,8 +52,8 @@ MATRIXMEDIA_BIN="/Applications/matrixmedia.app/Contents/MacOS/matrixmedia" npx @
 
 ## 维护者说明
 
-本目录即插件仓库根（范式同 [dsh-plugin-kuaizi-atom](https://github.com/hanliang97/dsh-plugin-kuaizi-atom)）：`package.json` 声明 `dsh.bundle.patch` 指向 `matrixmedia.cordis.yml`，DSH 按 Git 仓库安装时只读取这些清单与配置文件。
+本目录即插件仓库根（范式同 [dsh-plugin-kuaizi-atom](https://github.com/hanliang97/dsh-plugin-kuaizi-atom)）：`package.json` 声明 `dsh.bundle.patch` 指向 `openmedia.cordis.yml`，DSH 按 Git 仓库安装时只读取这些清单与配置文件。
 
-- 发布：把本目录内容推送到 <https://github.com/hanliang97/dsh-plugin-matrixmedia>（单独仓库）
+- 发布：把本目录内容推送到 <https://github.com/EraAICode/dsh-plugin-openmedia>（单独仓库）
 - 版本：`vX.Y.Z` 标签对全仓库生效；默认分支列出 `package.json` 里的当前版本
-- 依赖：`matrixmedia-mcp`（npm 包，[MatrixMedia 仓库 mcp/ 子包](https://github.com/hanliang97/MatrixMedia/tree/main/mcp)），发布新版本后用户侧 `npx -y` 自动取最新
+- 依赖：`openmedia-mcp`（npm 包，[OpenMedia 仓库 mcp/ 子包](https://github.com/EraAICode/OpenMedia/tree/main/mcp)），发布新版本后用户侧 `npx -y` 自动取最新

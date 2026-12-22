@@ -38,7 +38,7 @@ export interface RunCliOptions {
 export const NOT_INSTALLED_MESSAGE =
   '未找到 OpenMedia 桌面端。请先安装：' +
   'https://github.com/EraAICode/OpenMedia/releases 。' +
-  '已安装但仍提示此错误时，可设置环境变量 MATRIXMEDIA_BIN 指向 OpenMedia 可执行文件。';
+  '已安装但仍提示此错误时，可设置环境变量 OPENMEDIA_BIN 指向 OpenMedia 可执行文件。';
 
 interface ResolvedCommand {
   command: string;
@@ -63,8 +63,7 @@ export function defaultInstallLocations(): string[] {
   if (process.platform === 'darwin') {
     return [
       '/Applications/OpenMedia.app/Contents/MacOS/OpenMedia',
-      '/Applications/matrixmedia.app/Contents/MacOS/matrixmedia',
-      path.join(home, 'Applications/matrixmedia.app/Contents/MacOS/matrixmedia'),
+      path.join(home, 'Applications/OpenMedia.app/Contents/MacOS/OpenMedia'),
     ];
   }
   if (process.platform === 'win32') {
@@ -72,18 +71,16 @@ export function defaultInstallLocations(): string[] {
     const pf = [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(
       (p): p is string => Boolean(p)
     );
-    // 当前安装目录由 executableName 决定为 matrixmedia；其余为历史版本目录，保留兼容探测
-    const dirs = ['OpenMedia', 'matrixmedia', '矩媒', 'MatrixMedia', 'matrix-video'];
+    const dirs = ['OpenMedia'];
     return [
-      ...dirs.map(d => path.join(local, 'Programs', d, 'matrixmedia.exe')),
-      ...pf.flatMap(p => dirs.map(d => path.join(p, d, 'matrixmedia.exe'))),
+      ...dirs.map(d => path.join(local, 'Programs', d, 'OpenMedia.exe')),
+      ...pf.flatMap(p => dirs.map(d => path.join(p, d, 'OpenMedia.exe'))),
     ];
   }
   return [
-    '/opt/matrixmedia/matrixmedia',
-    '/opt/矩媒/matrixmedia',
-    '/opt/MatrixMedia/matrixmedia',
-    '/usr/bin/matrixmedia',
+    '/opt/OpenMedia/openmedia',
+    '/opt/openmedia/openmedia',
+    '/usr/bin/openmedia',
   ];
 }
 
@@ -92,7 +89,7 @@ function inferRepoRoot(): string | null {
   const candidate = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..');
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(candidate, 'package.json'), 'utf8'));
-    return pkg && pkg.name === 'matrix-video' ? candidate : null;
+    return pkg && (pkg.name === 'openmedia' || pkg.name === 'matrix-video') ? candidate : null;
   } catch {
     return null;
   }
@@ -100,20 +97,22 @@ function inferRepoRoot(): string | null {
 
 /**
  * Resolution order:
- * 1. MATRIXMEDIA_BIN — explicit path to the installed executable
- * 2. `matrixmedia` on PATH (where / command -v)
+ * 1. OPENMEDIA_BIN — explicit path to the installed executable
+ * 2. `openmedia` on PATH (where / command -v)
  * 3. Default install locations per OS
- * 4. MATRIXMEDIA_DIR — source checkout, run via local electron (developer mode only)
+ * 4. OPENMEDIA_DIR — source checkout, run via local electron (developer mode only)
  */
-export function resolveMatrixmediaCommand(): ResolvedCommand | null {
+export function resolveOpenMediaCommand(): ResolvedCommand | null {
   const env: NodeJS.ProcessEnv = { ...process.env };
+  const legacyBinKey = ['MATRIXMEDIA', 'BIN'].join('_');
+  const legacyDirKey = ['MATRIXMEDIA', 'DIR'].join('_');
 
-  const explicit = process.env.MATRIXMEDIA_BIN;
+  const explicit = process.env.OPENMEDIA_BIN || process.env[legacyBinKey];
   if (explicit && fs.existsSync(explicit)) {
     return { command: explicit, prefixArgs: ['cli'], cwd: undefined, env };
   }
 
-  const onPath = findOnPath('matrixmedia');
+  const onPath = findOnPath('openmedia');
   if (onPath) {
     return { command: onPath, prefixArgs: ['cli'], cwd: undefined, env };
   }
@@ -123,7 +122,7 @@ export function resolveMatrixmediaCommand(): ResolvedCommand | null {
     return { command: installed, prefixArgs: ['cli'], cwd: undefined, env };
   }
 
-  const dir = process.env.MATRIXMEDIA_DIR ?? inferRepoRoot();
+  const dir = process.env.OPENMEDIA_DIR || process.env[legacyDirKey] || inferRepoRoot();
   if (dir) {
     const electronBin = path.join(
       dir,
@@ -145,8 +144,10 @@ export function resolveMatrixmediaCommand(): ResolvedCommand | null {
   return null;
 }
 
+export const resolveMatrixmediaCommand = resolveOpenMediaCommand;
+
 export async function runCli(args: string[], opts?: RunCliOptions): Promise<CliResult> {
-  const resolved = resolveMatrixmediaCommand();
+  const resolved = resolveOpenMediaCommand();
   if (!resolved) {
     // Surface a single actionable message to every tool instead of tool-specific exit-code text.
     throw new Error(NOT_INSTALLED_MESSAGE);

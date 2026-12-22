@@ -3,7 +3,7 @@ import { runCli } from '../runner.js';
 
 export const listHistoryTool: Tool = {
   name: 'list_history',
-  description: 'Query MatrixMedia local publish history. Returns JSON array.',
+  description: 'Query OpenMedia local publish history. Returns JSON array.',
   inputSchema: {
     type: 'object',
     properties: {

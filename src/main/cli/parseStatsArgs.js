@@ -80,8 +80,8 @@ ${usage}
 退出码: 0 成功, 1 异常（如未登录/未找到）, 2 参数错误
 
 示例:
-  matrixmedia cli stats -p sph --phone 123
-  matrixmedia cli stats-sync -p dy --phone 123
-  matrixmedia cli stats-work -p ks --phone 123 --title "你家猫也这样睡？"
+  openmedia cli stats -p sph --phone 123
+  openmedia cli stats-sync -p dy --phone 123
+  openmedia cli stats-work -p ks --phone 123 --title "你家猫也这样睡？"
 `.trim();
 }

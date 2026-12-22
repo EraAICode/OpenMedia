@@ -136,8 +136,8 @@ ${usage}
 退出码: 0 成功, 1 异常（如未登录/未实现）, 2 参数错误
 
 示例:
-  matrixmedia cli comments -p ks --phone 123 --limit 50
-  matrixmedia cli comments-reply -p sph --phone 123 --file replies.json            # dry-run 校验
-  matrixmedia cli comments-reply -p sph --phone 123 --file replies.json --execute   # 人工核准后真发
+  openmedia cli comments -p ks --phone 123 --limit 50
+  openmedia cli comments-reply -p sph --phone 123 --file replies.json            # dry-run 校验
+  openmedia cli comments-reply -p sph --phone 123 --file replies.json --execute   # 人工核准后真发
 `.trim();
 }

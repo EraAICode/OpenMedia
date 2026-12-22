@@ -6,7 +6,7 @@ export const VIDEO_PLATFORMS = ["dy", "ks", "blbl", "bjh", "tt", "sph", "xhs", "
 export const publishVideoTool: Tool = {
   name: "publish_video",
   description:
-    "Publish a video to a target platform via MatrixMedia. Requires a logged-in account " +
+    "Publish a video to a target platform via OpenMedia. Requires a logged-in account " +
     "identified by phone number. Partition is derived automatically. Long-running -- emits " +
     "progress notifications when a progressToken is supplied by the client.",
   inputSchema: {
@@ -57,7 +57,7 @@ export const publishVideoTool: Tool = {
       publishAt: {
         type: "string",
         description:
-          'Optional one-time scheduled publish time, format "YYYY-MM-DD HH:mm:ss". Must be in the future; MatrixMedia must be running at that time.',
+          'Optional one-time scheduled publish time, format "YYYY-MM-DD HH:mm:ss". Must be in the future; OpenMedia must be running at that time.',
       },
       show: {
         type: "boolean",

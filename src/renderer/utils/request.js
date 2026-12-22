@@ -13,7 +13,7 @@ serves.interceptors.request.use(async config => {
     const target = new URL(config.url || '', config.baseURL || 'http://127.0.0.1:30088')
     if (target.origin === 'http://127.0.0.1:30088') {
       const token = await getServerToken().catch(() => '')
-      if (token) config.headers['X-Matrix-Token'] = token
+      if (token) config.headers['X-OpenMedia-Token'] = token
     }
   } catch (_) {
     // Preserve the original request path if its URL is invalid.

@@ -2,7 +2,7 @@
  * 数据统计 Electron 探针：复用已登录的分组环境（session partition），
  * 在平台页面上下文中直接请求数据接口——验证正式采集链路可行性。
  *
- * 用法（先完全退出矩媒 app，避免 cookie 库被占用）：
+ * 用法（先完全退出OpenMedia app，避免 cookie 库被占用）：
  *   npx electron scripts/electron-probe/stats-probe.js --platform douyin --group 123
  *   npx electron scripts/electron-probe/stats-probe.js --platform sph --group 123
  *   npx electron scripts/electron-probe/stats-probe.js --platform bjh --group 123 --dump-storage
@@ -430,7 +430,7 @@ async function main(args) {
       .join(", ")}`
   );
   if (cookies.length === 0) {
-    console.error("[探针] 该分组环境没有 cookie——请确认分组名，且矩媒 app 里该平台已登录");
+    console.error("[探针] 该分组环境没有 cookie——请确认分组名，且OpenMedia app 里该平台已登录");
   }
 
   const win = new BrowserWindow({

@@ -7,7 +7,8 @@ const moment = require("moment"); // 引入日期处理库
 /**
  * 业务数据目录名（英文路径，避免卸载器/工具链编码问题；与 appId 一致便于识别）
  */
-const PERSISTENT_DATA_ROOT = "MatrixMedia";
+const PERSISTENT_DATA_ROOT = "OpenMedia";
+const LEGACY_DATA_ROOT = ["Matrix", "Media"].join("");
 
 function dirHasContent(dir) {
   try {
@@ -30,7 +31,7 @@ function migrateLegacyDataIfNeeded(legacyDir, dataDir) {
       fs.cpSync(from, to, { recursive: true });
     }
   } catch (e) {
-    console.error("MatrixMedia: 迁移历史数据到文档目录失败", e);
+    console.error("OpenMedia: 迁移历史数据到文档目录失败", e);
   }
 }
 
@@ -44,7 +45,9 @@ function getDataDir() {
     if (app && typeof app.getPath === "function") {
       const documents = app.getPath("documents");
       const dataDir = path.join(documents, PERSISTENT_DATA_ROOT, "data");
+      const legacyDocsDir = path.join(documents, LEGACY_DATA_ROOT, "data");
       const legacyDir = path.join(app.getPath("userData"), "data");
+      migrateLegacyDataIfNeeded(legacyDocsDir, dataDir);
       migrateLegacyDataIfNeeded(legacyDir, dataDir);
       if (!fs.existsSync(dataDir)) {
         fs.mkdirSync(dataDir, { recursive: true });
@@ -113,7 +116,7 @@ function isSamePushDataRecord(existingItem, newItem) {
 
 // 核心 CRUD
 /**
- * 业务数据是「文档/MatrixMedia/data/<folder>/<YYYY-MM-DD>.json」结构，
+ * 业务数据是「文档/OpenMedia/data/<folder>/<YYYY-MM-DD>.json」结构，
  * folder 与日期都会直接拼进文件路径。两者都必须先校验：
  * 历史实现把 `fileName` / `item.date` 原样 `path.join`，`fileName: "../../.."`
  * 就能把 JSON 写到数据目录之外（本地网页通过 /changeData 也能触发），

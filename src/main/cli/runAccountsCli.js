@@ -14,7 +14,10 @@ import { replaceSphCookies } from "../services/sphCookieSession.js";
 
 function getAccountsDir() {
   const documents = app.getPath("documents");
-  return path.join(documents, "MatrixMedia", "data", "account");
+  const primary = path.join(documents, "OpenMedia", "data", "account");
+  if (fs.existsSync(primary) && fs.readdirSync(primary).length > 0) return primary;
+  const legacy = path.join(documents, ["Matrix", "Media"].join(""), "data", "account");
+  return fs.existsSync(legacy) ? legacy : primary;
 }
 
 function sphLoginBackupDir() {

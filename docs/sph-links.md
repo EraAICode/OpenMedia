@@ -101,10 +101,10 @@ CLI（推荐先加 `--draft` 核对）：
 
 ```bash
 # 小程序短剧（值是短剧名称，如 泳陷错恋）
-matrixmedia cli publish -p sph --phone 13800138000 -f ./v.mp4 \
+openmedia cli publish -p sph --phone 13800138000 -f ./v.mp4 \
   -t "短剧第一集" --draft --sph-drama-id 泳陷错恋
 # 视频号剧集（值是剧集名称）
-matrixmedia cli publish -p sph --phone 13800138000 -f ./v.mp4 \
+openmedia cli publish -p sph --phone 13800138000 -f ./v.mp4 \
   -t "短剧第一集" --draft --sph-series-id 儿媳给我办寿宴
 ```
 

@@ -12,13 +12,13 @@ const { pathToFileURL } = require("url");
 
 const MAC_APP_CANDIDATES = [
   "/Applications/OpenMedia.app/Contents/MacOS/OpenMedia",
-  "/Applications/matrixmedia.app/Contents/MacOS/matrixmedia",
-  path.join(os.homedir(), "Applications", "matrixmedia.app", "Contents", "MacOS", "matrixmedia"),
+  "/Applications/OpenMedia.app/Contents/MacOS/openmedia",
+  path.join(os.homedir(), "Applications", "OpenMedia.app", "Contents", "MacOS", "openmedia"),
 ];
 
 const WIN_APP_CANDIDATES = [
-  path.join(process.env.LOCALAPPDATA || "", "Programs", "matrixmedia", "matrixmedia.exe"),
-  path.join(process.env.LOCALAPPDATA || "", "Programs", "矩媒", "矩媒.exe"),
+  path.join(process.env.LOCALAPPDATA || "", "Programs", "openmedia", "OpenMedia.exe"),
+  path.join(process.env.LOCALAPPDATA || "", "Programs", "OpenMedia", "OpenMedia.exe"),
 ];
 
 const FFMPEG_CANDIDATES = [
@@ -28,7 +28,7 @@ const FFMPEG_CANDIDATES = [
   path.join(os.homedir(), ".local", "bin", "ffmpeg"),
 ].filter(Boolean);
 
-/** 定位矩媒应用可执行文件（CLI 模式入口） */
+/** 定位OpenMedia应用可执行文件（CLI 模式入口） */
 function detectAppBin(override) {
   if (override) {
     if (!fs.existsSync(override)) {
@@ -42,8 +42,8 @@ function detectAppBin(override) {
     if (c && fs.existsSync(c)) return c;
   }
   throw new Error(
-    "未找到矩媒应用，请先安装，或用 --app 指定可执行文件路径\n" +
-      "（macOS 示例：/Applications/matrixmedia.app/Contents/MacOS/matrixmedia）"
+    "未找到OpenMedia应用，请先安装，或用 --app 指定可执行文件路径\n" +
+      "（macOS 示例：/Applications/OpenMedia.app/Contents/MacOS/openmedia）"
   );
 }
 
@@ -60,9 +60,9 @@ function detectFfmpeg() {
   return "";
 }
 
-/** 应用持久化数据根目录（与主进程 app.getPath("documents")/MatrixMedia 一致） */
+/** 应用持久化数据根目录（与主进程 app.getPath("documents")/OpenMedia 一致） */
 function dataRoot() {
-  return path.join(os.homedir(), "Documents", "MatrixMedia");
+  return path.join(os.homedir(), "Documents", "OpenMedia");
 }
 
 function pushDataDir() {

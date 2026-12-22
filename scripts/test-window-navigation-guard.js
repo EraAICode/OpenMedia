@@ -71,7 +71,7 @@ const NOT_INTERNAL = [
   // 打包模式不放行任何 http(s)（包括本机任意端口）
   "http://localhost:9080/#/home",
   "http://127.0.0.1:30088/stats",
-  "https://github.com/hanliang97/MatrixMedia",
+  "https://github.com/EraAICode/OpenMedia",
   "http://localhost.evil.com/",
   "javascript:alert(document.cookie)",
   "data:text/html,<script>require('fs')</script>",
@@ -110,7 +110,7 @@ assert.strictEqual(isInternalAppUrl(`file://${APP_ROOT}/index.html`, devPolicy),
 /* ---------- 3. 外链白名单 ---------- */
 
 const EXTERNAL_OK = [
-  "https://github.com/hanliang97/MatrixMedia",
+  "https://github.com/EraAICode/OpenMedia",
   "http://127.0.0.1:1234/report",
   "mailto:support@example.com",
 ];
@@ -202,7 +202,7 @@ for (const event of ["will-navigate", "will-redirect"]) {
     `${event}: dev 本地页被误拦`
   );
   assert.strictEqual(
-    fire(event, "https://github.com/hanliang97/MatrixMedia"),
+    fire(event, "https://github.com/EraAICode/OpenMedia"),
     true,
     `${event}: 远端导航未被拦截`
   );
@@ -215,7 +215,7 @@ for (const event of ["will-navigate", "will-redirect"]) {
   assert.strictEqual(fire(event, "javascript:alert(1)"), true, `${event}: javascript: 未拦`);
 }
 assert.ok(
-  openedUrls.includes("https://github.com/hanliang97/MatrixMedia"),
+  openedUrls.includes("https://github.com/EraAICode/OpenMedia"),
   "远端导航未转交系统浏览器"
 );
 assert.ok(

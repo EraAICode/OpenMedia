@@ -59,7 +59,7 @@ function baseRecord(overrides = {}) {
 }
 
 function readList() {
-  const file = path.join(docsDir, "MatrixMedia", "data", "pushData", `${today()}.json`);
+  const file = path.join(docsDir, "OpenMedia", "data", "pushData", `${today()}.json`);
   return JSON.parse(fs.readFileSync(file, "utf-8"));
 }
 

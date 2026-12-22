@@ -1,11 +1,11 @@
 {
-  "name": "matrixmedia-mcp",
+  "name": "openmedia-mcp",
   "version": "0.3.0",
-  "description": "MCP server for MatrixMedia (矩媒) — publish videos to 抖音/快手/视频号/小红书/B站/百家号/头条/番茄视频 from any MCP client. Requires the MatrixMedia desktop app.",
+  "description": "MCP server for OpenMedia — AI-Native multi-platform social media publisher & analytics tool for 抖音/快手/视频号/小红书/B站/百家号/头条/番茄视频.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "matrixmedia-mcp": "dist/index.js"
+    "openmedia-mcp": "dist/index.js"
   },
   "files": [
     "dist",
@@ -17,19 +17,19 @@
   "keywords": [
     "mcp",
     "model-context-protocol",
-    "matrixmedia",
-    "workbuddy",
+    "openmedia",
+    "ai-agent",
     "douyin",
     "video-publish"
   ],
-  "author": "lhl",
+  "author": "EraAICode",
   "license": "GPL-2.0-only",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hanliang97/MatrixMedia.git",
+    "url": "git+https://github.com/EraAICode/OpenMedia.git",
     "directory": "mcp"
   },
-  "homepage": "https://github.com/hanliang97/MatrixMedia/blob/main/docs/mcp.md",
+  "homepage": "https://github.com/EraAICode/OpenMedia/blob/main/docs/mcp.md",
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",

@@ -256,7 +256,7 @@ export function parsePublishArgs(subArgv) {
 
   if (out.show) {
     console.warn(
-      "MatrixMedia: CLI publish 不显示浏览器窗口，已忽略 --show（--no-close-window 仅在与 GUI 显示窗口时有关，CLI 下无效）。"
+      "OpenMedia: CLI publish 不显示浏览器窗口，已忽略 --show（--no-close-window 仅在与 GUI 显示窗口时有关，CLI 下无效）。"
     );
     out.show = false;
   }
@@ -290,7 +290,7 @@ export function parsePublishArgs(subArgv) {
       .replace(/\s+/g, " ")
       .trim();
     console.log(
-      `MatrixMedia: --tags 中的 ,，、;；| 已统一转为空格（原值: ${before}）`
+      `OpenMedia: --tags 中的 ,，、;；| 已统一转为空格（原值: ${before}）`
     );
   }
 
@@ -298,7 +298,7 @@ export function parsePublishArgs(subArgv) {
     const tags = String(out.bq).trim().split(/\s+/).filter(Boolean);
     if (tags.length > 4) {
       console.warn(
-        `MatrixMedia: --tags 共 ${tags.length} 个，建议最多 4 个话题；多余标签会降低每个话题的权重，生成层请按相关性裁到 4 个以内。`
+        `OpenMedia: --tags 共 ${tags.length} 个，建议最多 4 个话题；多余标签会降低每个话题的权重，生成层请按相关性裁到 4 个以内。`
       );
     }
     const hashtagPlatforms = new Set(["视频号", "抖音", "快手"]);
@@ -722,26 +722,26 @@ export function publishHelpText() {
 退出码 (批量 --dir): 0 全部成功, 1 部分失败, 2 全部失败
 
 示例:
-  matrixmedia.exe cli publish -p dy --phone 13800138000 -f C:\\\\v.mp4 -t "我的视频标题" --tags "#减脂 #健身"
+  OpenMedia.exe cli publish -p dy --phone 13800138000 -f C:\\\\v.mp4 -t "我的视频标题" --tags "#减脂 #健身"
   electron . cli publish -p dy --phone 13800138000 -f ./a.mp4 --name "任务A" -t "标题" --tags "#标签1 #标签2"
   # 视频号用 --short-title，其他平台用 --description：
-  matrixmedia cli publish -p sph --phone 13800138000 -f ./v.mp4 \\\\
+  openmedia cli publish -p sph --phone 13800138000 -f ./v.mp4 \\\\
     -t "新手第一天跑步就坚持 5 公里是什么体验" \\\\
     --description "第一次跑步的完整过程" \\\\
     --short-title "5公里新手挑战" \\\\
     --tags "跑步 新手 减脂" \\
     --sph-product-id 10000591263144 --draft
   # 视频号挂载小程序短剧（短剧名称取自视频号发布页「选择需要关联的短剧」列表，如 泳陷错恋；失败会自动转存草稿）：
-  matrixmedia cli publish -p sph --phone 13800138000 -f ./v.mp4 \\\\
+  openmedia cli publish -p sph --phone 13800138000 -f ./v.mp4 \\\\
     -t "短剧第一集" --draft --sph-drama-id 泳陷错恋
   # 视频号挂载剧集（剧集名称取自发布页剧集列表；与小程序短剧互斥，一次只挂一种）：
-  matrixmedia cli publish -p sph --phone 13800138000 -f ./v.mp4 \\\\
+  openmedia cli publish -p sph --phone 13800138000 -f ./v.mp4 \\\\
     -t "短剧第一集" --draft --sph-series-id 天作剧场
   # 哔哩哔哩独立标签控件，空格分隔、是否带 # 都可：
-  matrixmedia cli publish -p blbl --phone 13800138000 -f ./v.mp4 -t "标题" --tags "游戏 解说 开黑"
+  openmedia cli publish -p blbl --phone 13800138000 -f ./v.mp4 -t "标题" --tags "游戏 解说 开黑"
   # 一次性定时发布：必须提供实际视频、标题、账号等完整发布参数
-  matrixmedia cli publish -p dy --phone 13800138000 -f ./v.mp4 -t "标题" --publish-at "2026-05-05 20:30:00"
+  openmedia cli publish -p dy --phone 13800138000 -f ./v.mp4 -t "标题" --publish-at "2026-05-05 20:30:00"
   # batch publish with xlsx config:
-  matrixmedia cli publish -p dy --phone 13800138000 --dir ./videos --config ./videos/batch.xlsx
+  openmedia cli publish -p dy --phone 13800138000 --dir ./videos --config ./videos/batch.xlsx
 `.trim();
 }

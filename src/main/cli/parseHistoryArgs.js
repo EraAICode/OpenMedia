@@ -161,7 +161,7 @@ export function historyHelpText() {
 用法: <应用> cli history [选项]
 
 查看本机发布记录（与 GUI「视频管理」同源）。
-数据来源：<Documents>/MatrixMedia/data/pushData/YYYY-MM-DD.json。
+数据来源：<Documents>/OpenMedia/data/pushData/YYYY-MM-DD.json。
 
 选项:
   -p, --platform <id>   仅列某个平台：dy|抖音、tt|头条、ks|快手、blbl|哔哩哔哩、bjh|百家号、sph|视频号、xhs|小红书、fqsp|番茄视频
@@ -181,8 +181,8 @@ export function historyHelpText() {
 退出码: 0 正常输出, 1 异常, 2 参数错误
 
 示例:
-  matrixmedia cli history
-  matrixmedia cli history -p dy -d 30 -s failed
-  matrixmedia cli history --since 2026-04-01 --until 2026-04-18 --json
+  openmedia cli history
+  openmedia cli history -p dy -d 30 -s failed
+  openmedia cli history --since 2026-04-01 --until 2026-04-18 --json
 `.trim();
 }

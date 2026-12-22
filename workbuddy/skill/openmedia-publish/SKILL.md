@@ -1,19 +1,19 @@
 ---
-name: matrixmedia-publish
-display_name: 矩媒 · 多平台视频矩阵发布
-display_name_en: MatrixMedia Video Matrix Publisher
-description: 通过矩媒 MatrixMedia 桌面端把本地或远程视频一键发布到抖音、快手、视频号、小红书、哔哩哔哩、百家号、头条、番茄视频，并发布掘金文章、检查账号登录状态、查询发布记录与账号数据。触发词：发布视频、矩阵发布、批量发布、多平台发布、定时发布、发抖音、发视频号、发小红书、查看发布记录、检查登录状态、账号粉丝数据、MatrixMedia、矩媒。
+name: openmedia-publish
+display_name: OpenMedia · 多平台视频矩阵发布
+display_name_en: OpenMedia Video Matrix Publisher
+description: 通过OpenMedia 桌面端把本地或远程视频一键发布到抖音、快手、视频号、小红书、哔哩哔哩、百家号、头条、番茄视频，并发布掘金文章、检查账号登录状态、查询发布记录与账号数据。触发词：发布视频、矩阵发布、批量发布、多平台发布、定时发布、发抖音、发视频号、发小红书、查看发布记录、检查登录状态、账号粉丝数据、OpenMedia、OpenMedia。
 description_zh: 自媒体视频矩阵一键发布到 8 大平台
-description_en: Publish videos to 8 Chinese short-video platforms via the MatrixMedia desktop app
+description_en: Publish videos to 8 Chinese short-video platforms via the OpenMedia desktop app
 category: productivity
 version: 1.0.1
-author: MatrixMedia
+author: OpenMedia
 allowed-tools: Bash, Read
 ---
 
-# 矩媒 MatrixMedia 多平台发布
+# OpenMedia 多平台发布
 
-本技能通过调用本机已安装的 **矩媒 MatrixMedia 桌面端** 的命令行模式（`matrixmedia cli ...`）完成发布与查询。它本身不能发布任何内容。
+本技能通过调用本机已安装的 **OpenMedia 桌面端** 的命令行模式（`openmedia cli ...`）完成发布与查询。它本身不能发布任何内容。
 
 ## 第 0 步：确认已安装（每个会话做一次）
 
@@ -21,23 +21,23 @@ allowed-tools: Bash, Read
 
 | 系统    | 候选命令                                                                                       |
 | ------- | ---------------------------------------------------------------------------------------------- |
-| 通用    | `matrixmedia`（PATH 中可用时）                                                                                                    |
+| 通用    | `openmedia`（PATH 中可用时）                                                                                                    |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| macOS   | `/Applications/matrixmedia.app/Contents/MacOS/matrixmedia`                                                                        |
-| Windows | `"%LOCALAPPDATA%\Programs\matrixmedia\matrixmedia.exe"`；自定义/管理员安装时在 `"C:\Program Files\matrixmedia\matrixmedia.exe"` |
-| Linux   | `matrixmedia`（deb/rpm）或 AppImage 文件的绝对路径                                                                                |
+| macOS   | `/Applications/OpenMedia.app/Contents/MacOS/openmedia`                                                                        |
+| Windows | `"%LOCALAPPDATA%\Programs\openmedia\OpenMedia.exe"`；自定义/管理员安装时在 `"C:\Program Files\openmedia\OpenMedia.exe"` |
+| Linux   | `openmedia`（deb/rpm）或 AppImage 文件的绝对路径                                                                                |
 
-注意：Windows 安装器会把安装目录写入用户 PATH，但**只对安装后新启动的终端/应用生效**。若 `matrixmedia` 在 PATH 找不到（典型：workbuddy 内嵌 gitbash 在安装前已启动），直接试上表的绝对路径，或提示用户重启终端/应用。
+注意：Windows 安装器会把安装目录写入用户 PATH，但**只对安装后新启动的终端/应用生效**。若 `openmedia` 在 PATH 找不到（典型：workbuddy 内嵌 gitbash 在安装前已启动），直接试上表的绝对路径，或提示用户重启终端/应用。
 
 自检命令：`$MM cli --help`，能输出用法即可。
 
-**只试上表中的候选，禁止在文件系统里搜索/遍历找 CLI**（既慢又不可靠）。候选全部不可用时：停止执行，告诉用户需要先安装矩媒桌面端，并给出下载地址，不要尝试任何 `cli` 命令：
+**只试上表中的候选，禁止在文件系统里搜索/遍历找 CLI**（既慢又不可靠）。候选全部不可用时：停止执行，告诉用户需要先安装OpenMedia桌面端，并给出下载地址，不要尝试任何 `cli` 命令：
 
-- GitHub：https://github.com/hanliang97/MatrixMedia/releases
-- 国内 Gitee：https://gitee.com/gzlingyi_0/pubtw/releases
+- GitHub：https://github.com/EraAICode/OpenMedia/releases
+- 国内 Gitee：https://github.com/EraAICode/OpenMedia/releases
 
-macOS 用户如需在任意终端使用 `matrixmedia`，可建议（需用户同意 sudo）：
-`sudo ln -sf /Applications/matrixmedia.app/Contents/MacOS/matrixmedia /usr/local/bin/matrixmedia`
+macOS 用户如需在任意终端使用 `openmedia`，可建议（需用户同意 sudo）：
+`sudo ln -sf /Applications/OpenMedia.app/Contents/MacOS/openmedia /usr/local/bin/openmedia`
 
 ## 子命令一览
 
@@ -61,7 +61,7 @@ macOS 用户如需在任意终端使用 `matrixmedia`，可建议（需用户同
 1. **收集参数**：平台、账号（`--phone`，即 GUI 中的账号分组名/手机号）、视频文件、标题。缺任何一项就向用户询问，不要猜测。用户没给账号时，先执行第 2 步列出账号供其选择。
 2. **检查登录态**：`$MM cli accounts -p <平台> --json`，确认目标账号 `loggedIn: true`。
    - 未登录且平台是 `dy` / `sph`：执行 `$MM cli login -p <平台> --phone <账号>`，终端会打印二维码，请用户用手机 App 扫码。
-   - 未登录且是其他平台：告诉用户打开矩媒桌面端在界面里登录一次，CLI 会复用登录态。不要尝试对其他平台执行 `cli login`。
+   - 未登录且是其他平台：告诉用户打开OpenMedia桌面端在界面里登录一次，CLI 会复用登录态。不要尝试对其他平台执行 `cli login`。
 3. **发布前确认（必须）**：发布会直接公开到用户的账号。执行 `cli publish` 前，用一段简短列表向用户复述 平台 / 账号 / 文件 / 标题 / 简介 / 标签 / 定时时间，等用户明确确认后再执行。用户已在同一句话里明确说“直接发”且参数完整时可省略。批量发布时一次确认整批即可。
 4. **执行发布**：
 
@@ -121,7 +121,7 @@ macOS 用户如需在任意终端使用 `matrixmedia`，可建议（需用户同
 
 - 只支持明确时间点 `--publish-at "2026-05-05 20:30:00"`，不支持每天/每周等循环。
 - 时间必须晚于当前时间，否则让用户重新给出。
-- 定时任务需要矩媒桌面端在该时间保持运行；错过时间会标记为“任务过期”，不要自动重发。
+- 定时任务需要OpenMedia桌面端在该时间保持运行；错过时间会标记为“任务过期”，不要自动重发。
 
 ## 掘金文章
 
@@ -158,7 +158,7 @@ $MM cli stats-work -p dy --phone 13800138000 --title "完整视频标题"
 ## 安全约束
 
 - 不要在未经用户确认的情况下批量发布或重复发布同一视频。
-- 不要读取或输出会话 Cookie、`<文档>/MatrixMedia/data/` 下的凭证文件内容。
+- 不要读取或输出会话 Cookie、`<文档>/OpenMedia/data/` 下的凭证文件内容。
 - CLI 与桌面端同时操作同一账号可能冲突，发布期间提醒用户不要在桌面端操作该账号。
 
 ## 结果总结模板

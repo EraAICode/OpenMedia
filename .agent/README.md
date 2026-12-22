@@ -2,7 +2,7 @@
 
 本目录是 AI 编程智能体（Claude Code / Cursor / Codex / OpenClaw 等）在本仓库工作的入口：
 
-- [`skills/`](./skills/) — 可复用技能（符号链接到根目录 `skills/`）：`matrixmedia-cli-publish`（CLI 发布驱动）、`ui-ux-pro-max`（界面设计）
+- [`skills/`](./skills/) — 可复用技能（符号链接到根目录 `skills/`）：`openmedia-cli-publish`（CLI 发布驱动）、`ui-ux-pro-max`（界面设计）
 - 本文件 — **AI 自动 e2e 开发模式**工作流引导
 
 ## AI 自动 e2e 开发模式
@@ -38,7 +38,7 @@ node e2e/run.js -p <受影响平台代码> --yes
 | --- | --- | --- |
 | 结果分类 + 回执 JSON | `e2e/artifacts/<runId>/report.md` / `report.json` | PASS_VERIFIED / NEEDS_ATTENTION / FAIL / 跳过原因 |
 | 主进程诊断行 | report.md「诊断行」段（`[publish] …`） | 页面实际提示文案 → 校准 `publishOutcome.js` 信号正则 |
-| 失败/未确认截图 | `~/Documents/MatrixMedia/fail-screenshots/` | 页面真实状态（弹窗/表单/toast） |
+| 失败/未确认截图 | `~/Documents/OpenMedia/fail-screenshots/` | 页面真实状态（弹窗/表单/toast） |
 | 退出码 | 0 通过 / 1 需跟进 / 2 环境错误 | CI 语义 |
 
 ### 第 4 步：收敛标准

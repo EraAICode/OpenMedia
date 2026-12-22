@@ -26,9 +26,9 @@ async function withEnv(vars, fn) {
   }
 }
 
-test('MATRIXMEDIA_BIN is used and publish_video forwards --phone for xhs', async () => {
+test('OPENMEDIA_BIN is used and publish_video forwards --phone for xhs', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'mm-bin-'));
-  const bin = path.join(dir, 'fake-matrixmedia');
+  const bin = path.join(dir, 'fake-openmedia');
   const argsLog = path.join(dir, 'args.json');
   await writeFile(
     bin,
@@ -40,7 +40,7 @@ console.log(JSON.stringify({ resultStatus: 'success', message: 'ok' }));
   );
   await chmod(bin, 0o755);
   try {
-    await withEnv({ MATRIXMEDIA_BIN: bin }, async () => {
+    await withEnv({ OPENMEDIA_BIN: bin }, async () => {
       const out = JSON.parse(
         await handlePublishVideo({
           platform: 'xhs',
@@ -70,13 +70,13 @@ test('publish_video rejects unknown platform', async () => {
 
 const appInstalledHere = defaultInstallLocations().some(p => existsSync(p));
 
-test('missing app yields an actionable install hint', { skip: appInstalledHere && 'MatrixMedia installed at a default location on this machine' }, async () => {
+test('missing app yields an actionable install hint', { skip: appInstalledHere && 'OpenMedia installed at a default location on this machine' }, async () => {
   const empty = await mkdtemp(path.join(tmpdir(), 'mm-empty-'));
   try {
     await withEnv(
-      { MATRIXMEDIA_BIN: undefined, MATRIXMEDIA_DIR: empty, PATH: empty, HOME: empty },
+      { OPENMEDIA_BIN: undefined, OPENMEDIA_DIR: empty, PATH: empty, HOME: empty },
       async () => {
-        await assert.rejects(handleListAccounts({}), /未找到 MatrixMedia/);
+        await assert.rejects(handleListAccounts({}), /未找到 OpenMedia/);
       }
     );
   } finally {

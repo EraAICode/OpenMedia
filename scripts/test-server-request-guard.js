@@ -93,7 +93,7 @@ const { SERVER_REQUEST_TOKEN } = require(path.join(
 ));
 assert.strictEqual(
   isTrustedLocalRequest({
-    headers: { "x-matrix-token": SERVER_REQUEST_TOKEN, origin: "https://evil.com" },
+    headers: { "x-openmedia-token": SERVER_REQUEST_TOKEN, origin: "https://evil.com" },
   }),
   true,
   "持有效令牌的请求必须放行（打包后 file:// 页面不发 Origin）"
@@ -119,7 +119,7 @@ const rendererRequestSource = fs.readFileSync(
 );
 assert.ok(
   /getServerToken\(\)/.test(rendererRequestSource) &&
-    /X-Matrix-Token/.test(rendererRequestSource),
+    /X-OpenMedia-Token/.test(rendererRequestSource),
   "renderer API 请求必须携带主进程签发的令牌"
 );
 assert.ok(

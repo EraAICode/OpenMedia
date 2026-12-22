@@ -22,7 +22,7 @@ async function main() {
   const { inspectKsProductDom: inspect, attachKsProductLink: attach } = await import(
     `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
   const browser = await chromium.launch({ headless: true,
-    ...(process.env.MATRIXMEDIA_TEST_BROWSER_EXECUTABLE ? { executablePath: process.env.MATRIXMEDIA_TEST_BROWSER_EXECUTABLE } : {}),
+    ...(process.env.OPENMEDIA_TEST_BROWSER_EXECUTABLE ? { executablePath: process.env.OPENMEDIA_TEST_BROWSER_EXECUTABLE } : {}),
   });
   const context = await browser.newContext({ viewport: { width: 1200, height: 900 } });
   let requestsBlocked = 0;

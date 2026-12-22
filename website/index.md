@@ -1,29 +1,29 @@
 ---
 layout: home
-title: 矩媒 MatrixMedia
+title: OpenMedia
 titleTemplate: 自媒体矩阵批量发布工具
 description: 开源自媒体矩阵工具。多平台批量发布，支持 GUI、CLI、HTTP API 与 MCP，便于脚本与 AI 智能体编排。
 
 hero:
-  name: 矩媒 MatrixMedia
+  name: OpenMedia
   text: 自媒体 · 矩阵 · 批量
   tagline: 多平台视频矩阵发布与批量分发工具（Electron + CLI）。一次准备内容，批量分发到抖音、快手、小红书、视频号、B站等账号矩阵；并提供 CLI、HTTP API 与 MCP，方便脚本与 AI 编排。
   image:
     src: /logo.png
-    alt: 矩媒 MatrixMedia
+    alt: OpenMedia
   actions:
     - theme: brand
       text: 快速开始
       link: /guide/getting-started
     - theme: alt
       text: GitHub 下载
-      link: https://github.com/hanliang97/MatrixMedia/releases
+      link: https://github.com/EraAICode/OpenMedia/releases
     - theme: alt
       text: 国内加速下载
-      link: https://gitee.com/gzlingyi_0/pubtw/releases/
+      link: https://github.com/EraAICode/OpenMedia/releases/
     - theme: alt
       text: 查看仓库
-      link: https://github.com/hanliang97/MatrixMedia
+      link: https://github.com/EraAICode/OpenMedia
 
 features:
   - title: GUI 矩阵发布
@@ -40,11 +40,11 @@ features:
 
 | 渠道                            | 地址                                                                                 | 说明           |
 | ------------------------------- | ------------------------------------------------------------------------------------ | -------------- |
-| [GitHub Releases][gh-rel]       | [hanliang97/MatrixMedia/releases][gh-rel]                                            | 最新版本首发   |
+| [GitHub Releases][gh-rel]       | [EraAICode/OpenMedia/releases][gh-rel]                                            | 最新版本首发   |
 | [Gitee Releases（国内加速）][ge-rel] | [gitee.com/gzlingyi_0/pubtw/releases][ge-rel]                                        | 国内网络推荐   |
 
-[gh-rel]: https://github.com/hanliang97/MatrixMedia/releases
-[ge-rel]: https://gitee.com/gzlingyi_0/pubtw/releases/
+[gh-rel]: https://github.com/EraAICode/OpenMedia/releases
+[ge-rel]: https://github.com/EraAICode/OpenMedia/releases/
 
 支持 Windows（x64）、macOS（Intel / Apple Silicon）、Linux（deb / rpm / AppImage / tar.gz），平台对应的安装步骤见[快速开始](/guide/getting-started)。
 
@@ -65,17 +65,17 @@ features:
 
 ## 开源说明
 
-本项目以 **GPL-2.0** 开源。欢迎在 [GitHub](https://github.com/hanliang97/MatrixMedia) Star、提 Issue 与 PR。
+本项目以 **GPL-2.0** 开源。欢迎在 [GitHub](https://github.com/EraAICode/OpenMedia) Star、提 Issue 与 PR。
 
 国内使用文档也可参考 [Gitee Wiki](https://gitee.com/gzlingyi_0/pubtw/wikis/pages?sort_id=14772656&doc_id=7335804)。
 
 ## Star History
 
-<a href="https://github.com/hanliang97/MatrixMedia/stargazers">
-  <img alt="GitHub stars" src="https://img.shields.io/github/stars/hanliang97/MatrixMedia?style=for-the-badge&logo=github" />
+<a href="https://github.com/EraAICode/OpenMedia/stargazers">
+  <img alt="GitHub stars" src="https://img.shields.io/github/stars/EraAICode/OpenMedia?style=for-the-badge&logo=github" />
 </a>
 
-查看增长曲线：[Star History · MatrixMedia](https://www.star-history.com/#hanliang97/MatrixMedia&Date&legend=top-left)
+查看增长曲线：[Star History · OpenMedia](https://www.star-history.com/#EraAICode/OpenMedia&Date&legend=top-left)
 
 <!-- redeploy trigger: 2026-08-06T12:11:55Z -->
 <!-- clean redeploy: 2026-08-06T12:52:59Z -->

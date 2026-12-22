@@ -9,7 +9,7 @@ export default function (data) {
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
-        "X-Matrix-Token": SERVER_REQUEST_TOKEN,
+        "X-OpenMedia-Token": SERVER_REQUEST_TOKEN,
       },
       body: JSON.stringify(data),
     })

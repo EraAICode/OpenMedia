@@ -10,7 +10,7 @@
 
 | 方法 | 路径                   | 说明                                              |
 | ---- | ---------------------- | ------------------------------------------------- |
-| GET  | `/`                    | 返回 `MatrixMedia API` 欢迎页                     |
+| GET  | `/`                    | 返回 `OpenMedia API` 欢迎页                     |
 | GET  | `/platforms`           | 返回 HTTP 支持的全部视频平台列表（JSON）          |
 | GET  | `/creative-statements` | 返回各平台支持的创作声明选项（对齐 GUI 批量设置） |
 | POST | `/changeData`          | 读写本地 JSON 数据（账号树、发布历史等）          |
@@ -339,7 +339,7 @@ curl -X POST http://127.0.0.1:30088/publish \
 | GET | `/stats/work?phone=<分组>&pt=<平台>&title=<标题>` | 按完整标题查视频发布数据 |
 
 - 平台支持短码（`dy` `sph` `blbl` `bjh` `tt` `ks` `xhs`）或中文名
-- 与 `/changeData` 相同守卫：需 `X-Matrix-Token` 头或 localhost/file Origin
+- 与 `/changeData` 相同守卫：需 `X-OpenMedia-Token` 头或 localhost/file Origin
 - `POST /stats/sync` 复用 GUI 登录态采集，返回 `overview`（fans/plays/likes/comments/shares/favorites）与 `workCount`
 
 示例：

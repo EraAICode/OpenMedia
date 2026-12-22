@@ -4,11 +4,11 @@
 # 用法：
 #   export GITHUB_TOKEN=ghp_xxx   # 需 repo 或 admin:repo 权限
 #   ./scripts/clear-stuck-github-pages-deployments.sh
-#   ./scripts/clear-stuck-github-pages-deployments.sh hanliang97/MatrixMedia
+#   ./scripts/clear-stuck-github-pages-deployments.sh EraAICode/OpenMedia
 
 set -euo pipefail
 
-REPO="${1:-hanliang97/MatrixMedia}"
+REPO="${1:-EraAICode/OpenMedia}"
 TOKEN="${GITHUB_TOKEN:?请先设置 GITHUB_TOKEN（Personal Access Token）}"
 
 api() {

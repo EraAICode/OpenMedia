@@ -1,6 +1,6 @@
 ---
 title: HTTP API
-description: 矩媒 MatrixMedia 本机 HTTP API：GUI 启动后通过 30088 端口发布视频、查询平台与读写本地数据。
+description: OpenMedia 本机 HTTP API：GUI 启动后通过 30088 端口发布视频、查询平台与读写本地数据。
 ---
 
 # 内置 HTTP API
@@ -15,7 +15,7 @@ description: 矩媒 MatrixMedia 本机 HTTP API：GUI 启动后通过 30088 端�
 
 | 方法 | 路径                   | 说明                                              |
 | ---- | ---------------------- | ------------------------------------------------- |
-| GET  | `/`                    | 返回 `MatrixMedia API` 欢迎页                     |
+| GET  | `/`                    | 返回 `OpenMedia API` 欢迎页                     |
 | GET  | `/platforms`           | 返回 HTTP 支持的全部视频平台列表（JSON）          |
 | GET  | `/creative-statements` | 返回各平台支持的创作声明选项（对齐 GUI 批量设置） |
 | POST | `/changeData`          | 读写本地 JSON 数据（账号树、发布历史等）          |
@@ -352,7 +352,7 @@ curl -X POST http://127.0.0.1:30088/publish \
 | GET | `/stats/work?phone=<分组>&pt=<平台>&title=<标题>` | 按完整标题查视频发布数据（含发布时间、互动数据） |
 
 - 平台支持短码（`dy` `sph` `blbl` `bjh` `tt` `ks` `xhs`）或中文名
-- 与 `/changeData` 相同守卫：需 `X-Matrix-Token` 头或 localhost/file Origin
+- 与 `/changeData` 相同守卫：需 `X-OpenMedia-Token` 头或 localhost/file Origin
 - `POST /stats/sync` 复用 GUI 登录态采集，返回 `overview`（fans/plays/likes/comments/shares/favorites）与 `workCount`
 - 数据存于本地快照（`<userData>/data-stats/<分组>/<平台>/`）；没有数据时先调 `/stats/sync`
 

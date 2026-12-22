@@ -5,10 +5,10 @@ const assert = require("assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
-const sourceRoot = process.env.MATRIXMEDIA_PRODUCT_SOURCE_ROOT || path.resolve(__dirname, "..");
+const sourceRoot = process.env.OPENMEDIA_PRODUCT_SOURCE_ROOT || path.resolve(__dirname, "..");
 const fixtureRoot = path.join(__dirname, "fixtures", "product-links");
-const dySourceRoot = process.env.MATRIXMEDIA_DY_SOURCE_ROOT || sourceRoot;
-const ksSourceRoot = process.env.MATRIXMEDIA_KS_SOURCE_ROOT || sourceRoot;
+const dySourceRoot = process.env.OPENMEDIA_DY_SOURCE_ROOT || sourceRoot;
+const ksSourceRoot = process.env.OPENMEDIA_KS_SOURCE_ROOT || sourceRoot;
 const baseline = process.argv.includes("--baseline");
 function productionFunction(relative, name, platformRoot = sourceRoot) {
   const source = fs.readFileSync(path.join(platformRoot, relative), "utf8");
@@ -38,7 +38,7 @@ async function result(page, fn, arg) {
   catch (error) { return { error: error.message.split("\n")[0] }; }
 }
 (async () => {
-  const browser = await chromium.launch({ headless: true, ...(process.env.MATRIXMEDIA_TEST_BROWSER_EXECUTABLE ? { executablePath: process.env.MATRIXMEDIA_TEST_BROWSER_EXECUTABLE } : {}) });
+  const browser = await chromium.launch({ headless: true, ...(process.env.OPENMEDIA_TEST_BROWSER_EXECUTABLE ? { executablePath: process.env.OPENMEDIA_TEST_BROWSER_EXECUTABLE } : {}) });
   const context = await browser.newContext({ viewport: { width: 1200, height: 900 } });
   const blockedRequests = [];
   await context.route("**/*", route => { blockedRequests.push(route.request().url()); return route.abort(); });

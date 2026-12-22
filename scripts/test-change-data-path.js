@@ -9,7 +9,7 @@
  *
  *   { fileName: "../../../PWNED", type: "config", item: { action: "update", data: {...} } }
  *
- * 就能把 JSON 写到「文档/MatrixMedia/data」之外；`item.date` 同理可读写任意
+ * 就能把 JSON 写到「文档/OpenMedia/data」之外；`item.date` 同理可读写任意
  * `<name>.json`。这条路径除了渲染进程，`/changeData` 也对外暴露。
  *
  * 本测试锁住修复后的契约：

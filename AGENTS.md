@@ -6,11 +6,11 @@
 
 ## 项目一句话
 
-MatrixMedia（matrix-video）是一个基于 Electron 的**自媒体矩阵发布工具**：在 Windows / macOS / CLI 三态下，一键将视频或图文发布到抖音、快手、百家号、哔哩哔哩、头条、视频号、小红书、番茄等平台。
+OpenMedia（matrix-video）是一个基于 Electron 的**自媒体矩阵发布工具**：在 Windows / macOS / CLI 三态下，一键将视频或图文发布到抖音、快手、百家号、哔哩哔哩、头条、视频号、小红书、番茄等平台。
 
 ## 想找活干？
 
-本仓库长期开放贡献任务，见置顶 Issue：[#35 全民找茬 · 扫描代码库，发现问题，提交 PR](https://github.com/hanliang97/MatrixMedia/issues/35)。
+本仓库长期开放贡献任务，见置顶 Issue：[#35 全民找茬 · 扫描代码库，发现问题，提交 PR](https://github.com/EraAICode/OpenMedia/issues/35)。
 
 **贡献流程（人类与 Agent 相同）**：
 
@@ -48,7 +48,7 @@ MatrixMedia（matrix-video）是一个基于 Electron 的**自媒体矩阵发布
 
 外部 AI 工具调用本仓库能力时，**不要** fork 进程内 API，统一走以下三种契约之一：
 
-1. **CLI（推荐）**：`matrixmedia cli <subcommand> [args]`
+1. **CLI（推荐）**：`openmedia cli <subcommand> [args]`
    - 退出码：`0` 成功 / `1` 异常 / `2` 参数错误 / `3` 业务失败
    - 机器可读：`cli accounts --json`、`cli history --json` 产出稳定 JSON
    - 每个子命令支持 `--help`

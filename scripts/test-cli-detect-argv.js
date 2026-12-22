@@ -32,7 +32,7 @@ assert.deepStrictEqual(
   ["publish", "-p", "dy"]
 );
 
-// 包装脚本重复注入：matrixmedia cli publish → electron . cli cli publish
+// 包装脚本重复注入：openmedia cli publish → electron . cli cli publish
 assert.deepStrictEqual(
   getCliSubArgv(["electron", ".", "cli", "cli", "publish", "-p", "dy"]),
   ["publish", "-p", "dy"]

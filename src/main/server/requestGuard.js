@@ -9,7 +9,7 @@
  *
  * 方案：启动时生成随机令牌，不落盘、重启即失效。渲染进程通过
  * IPC 领取（ipcMain 只对 file:// 与 localhost 页面发放），随后
- * 在请求里携带 X-Matrix-Token 头；外部网站、curl 等拿不到令牌，
+ * 在请求里携带 X-OpenMedia-Token 头（兼容旧头 X-Matrix-Token）；外部网站、curl 等拿不到令牌，
  * 无论 Origin 是什么都会被 403，保留安全收紧的效果。
  */
 const crypto = require("crypto");
@@ -47,13 +47,18 @@ function isTrustedOrigin(rawOrigin) {
 
 /**
  * 信任条件二选一：
- * 1. 携带仅自家进程知晓的 X-Matrix-Token（打包后的 file:// 页面）；
+ * 1. 携带仅自家进程知晓的 X-OpenMedia-Token（兼容旧头 X-Matrix-Token）；
  * 2. Origin / Referer 命中本机回环（dev 模式 http://localhost:9080）。
  * 其余情况（curl、外部网站、删掉头部的脚本）一律拒绝。
  */
 function isTrustedLocalRequest(req) {
   const headers = (req && req.headers) || {};
-  if (headers["x-matrix-token"] === SERVER_REQUEST_TOKEN) return true;
+  if (
+    headers["x-openmedia-token"] === SERVER_REQUEST_TOKEN ||
+    headers["x-matrix-token"] === SERVER_REQUEST_TOKEN
+  ) {
+    return true;
+  }
   const origin = headers.origin || headers.referer || "";
   return isTrustedOrigin(origin);
 }

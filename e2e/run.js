@@ -195,7 +195,7 @@ async function main() {
 
   // 命令形态：
   //   dev       → <node_modules>/electron . cli <子命令>（基于 dist 构建产物，免打包）
-  //   installed → /Applications/matrixmedia.app/.../matrixmedia cli <子命令>
+  //   installed → /Applications/OpenMedia.app/.../openmedia cli <子命令>
   let cmd;
   let cmdPrefix;
   let cmdCwd;
@@ -324,7 +324,7 @@ async function main() {
       "-p", code,
       "-f", video,
       "-t", `${marker} 标题`,
-      "--description", `${marker} MatrixMedia 草稿模式 e2e 校验（issue #42），确认后可删除`,
+      "--description", `${marker} OpenMedia 草稿模式 e2e 校验（issue #42），确认后可删除`,
       ...(spec.tags ? ["--tags", spec.tags] : []),
       ...(spec.creativeStatement ? ["--cs", spec.creativeStatement] : []),
       ...(phoneForRun ? ["--phone", String(phoneForRun)] : []),

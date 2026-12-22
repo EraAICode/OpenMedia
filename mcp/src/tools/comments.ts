@@ -16,7 +16,7 @@ function fmt(result: { exitCode: number; lastJson: unknown; stderr: string }): s
 export const listCommentsTool: Tool = {
   name: 'list_comments',
   description:
-    'List comments on published works of one MatrixMedia account (group × platform: dy/ks/sph), ' +
+    'List comments on published works of one OpenMedia account (group × platform: dy/ks/sph), ' +
     'using its logged-in session. Read-only. Returns normalized JSON: ' +
     '{workId, workTitle, commentId, content, nickname, createTime, likeCount, replied, ...}.',
   inputSchema: {

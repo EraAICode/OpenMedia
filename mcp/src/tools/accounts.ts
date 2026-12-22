@@ -4,7 +4,7 @@ import { runCli } from '../runner.js';
 export const listAccountsTool: Tool = {
   name: 'list_accounts',
   description:
-    'List MatrixMedia locally logged-in accounts. Returns JSON array with phone/platform/partition fields.',
+    'List OpenMedia locally logged-in accounts. Returns JSON array with phone/platform/partition fields.',
   inputSchema: {
     type: 'object',
     properties: {

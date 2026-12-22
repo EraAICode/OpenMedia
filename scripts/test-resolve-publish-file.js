@@ -31,7 +31,7 @@ fs.mkdirSync(outDir, { recursive: true });
 
 // 独立临时目录，避免污染真实用户 temp 目录
 const TEMP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "mm-resolve-file-test-"));
-process.env.MATRIXMEDIA_PUBLISH_TEMP_DIR = TEMP_DIR;
+process.env.OPENMEDIA_PUBLISH_TEMP_DIR = TEMP_DIR;
 
 const bundlePath = path.join(outDir, "resolvePublishFile.cjs");
 buildSync({
@@ -88,7 +88,7 @@ assert.strictEqual(toSafeTempFileName("video"), "video.mp4");
 assert.strictEqual(toSafeTempFileName("error-page.html"), "error-page.mp4");
 assert.strictEqual(toSafeTempFileName("clip.MOV"), "clip.MOV");
 assert.strictEqual(toSafeTempFileName("../../etc/passwd"), "passwd.mp4");
-assert.ok(/^matrixmedia-\d+\.mp4$/.test(toSafeTempFileName("..")), "纯点号未回退默认名");
+assert.ok(/^openmedia-\d+\.mp4$/.test(toSafeTempFileName("..")), "纯点号未回退默认名");
 const dirty = toSafeTempFileName("a".repeat(200) + " <b>.mp4");
 assert.ok(Buffer.byteLength(dirty) <= 120, `落盘名超过 120 字节: ${Buffer.byteLength(dirty)}`);
 assert.ok(!/[<>]/.test(dirty), `非法字符未替换: ${dirty}`);
@@ -388,7 +388,7 @@ const expectReject = async (label, promise, pattern) => {
 
   const stale = path.join(TEMP_DIR, `1700000000000-stale-clip.mp4`);
   const fresh = path.join(TEMP_DIR, `1700000000000-fresh-clip.mp4`);
-  // 同目录下不属于本模块的文件（模拟 MATRIXMEDIA_PUBLISH_TEMP_DIR 指到别处）
+  // 同目录下不属于本模块的文件（模拟 OPENMEDIA_PUBLISH_TEMP_DIR 指到别处）
   const foreignOld = path.join(TEMP_DIR, "user-important.mov");
   fs.writeFileSync(stale, "old");
   fs.writeFileSync(fresh, "new");

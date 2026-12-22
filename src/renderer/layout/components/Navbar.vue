@@ -119,6 +119,7 @@ export default {
     navItems() {
       const ic = (d) => `<path d="${d}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
       return [
+        { label: "AI 工作台", index: "/home", match: "/home", icon: ic("M10 2.5l1.8 4.4 4.7.4-3.6 3.1 1.1 4.6-4-2.5-4 2.5 1.1-4.6-3.6-3.1 4.7-.4z") },
         { label: "账号数据", index: "/data-stats", match: "/data-stats", icon: ic("M4 16V9M10 16V4M16 16v-5") },
         { label: "视频管理", index: "/video-manager", match: "/video-manager", icon: ic("M3 5.5h10v9H3zM13 8.5l4-2.5v8l-4-2.5") },
         { label: "媒体平台管理", index: this.mediaMenuItemIndex, match: "/accountManager", icon: ic("M3 4h6v6H3zM11 4h6v6h-6zM3 12h6v4H3zM11 12h6v4h-6z") },

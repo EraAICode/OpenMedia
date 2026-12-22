@@ -1,6 +1,6 @@
 # MCP Server 说明
 
-仓库内置 `mcp/` 子包，实现了 [Model Context Protocol](https://modelcontextprotocol.io) Server，让支持 MCP 的 AI 工具**无需 shell 调用**即可直接操作 MatrixMedia。
+仓库内置 `mcp/` 子包，实现了 [Model Context Protocol](https://modelcontextprotocol.io) Server，让支持 MCP 的 AI 工具**无需 shell 调用**即可直接操作 OpenMedia。
 
 MCP **不直接请求 HTTP**，而是通过 stdio transport 接收 tool 调用，内部 `spawn` CLI 子进程完成实际操作。
 
@@ -14,21 +14,21 @@ cd mcp && npm install && npm run build
 
 ## 配置 AI 工具
 
-MCP Server 按以下顺序寻找 MatrixMedia：环境变量 `MATRIXMEDIA_BIN`（可执行文件绝对路径）→ PATH 中的 `matrixmedia` →
-默认安装位置（macOS `/Applications/matrixmedia.app`、Windows `%LOCALAPPDATA%\Programs\matrixmedia`、Linux `/opt/matrixmedia`）→
-`MATRIXMEDIA_DIR` 指向的源码仓库（开发模式）。已安装桌面端时无需设置任何环境变量；以下示例为源码开发模式，
-`MATRIXMEDIA_DIR` 设为本仓库根目录的绝对路径。
+MCP Server 按以下顺序寻找 OpenMedia：环境变量 `OPENMEDIA_BIN`（可执行文件绝对路径）→ PATH 中的 `openmedia` →
+默认安装位置（macOS `/Applications/OpenMedia.app`、Windows `%LOCALAPPDATA%\Programs\openmedia`、Linux `/opt/openmedia`）→
+`OPENMEDIA_DIR` 指向的源码仓库（开发模式）。已安装桌面端时无需设置任何环境变量；以下示例为源码开发模式，
+`OPENMEDIA_DIR` 设为本仓库根目录的绝对路径。
 
 **Claude Desktop**（`~/Library/Application Support/Claude/claude_desktop_config.json`）：
 
 ```json
 {
   "mcpServers": {
-    "matrixmedia": {
+    "openmedia": {
       "command": "node",
-      "args": ["<MATRIXMEDIA_DIR>/mcp/dist/index.js"],
+      "args": ["<OPENMEDIA_DIR>/mcp/dist/index.js"],
       "env": {
-        "MATRIXMEDIA_DIR": "<MATRIXMEDIA_DIR>"
+        "OPENMEDIA_DIR": "<OPENMEDIA_DIR>"
       }
     }
   }
@@ -40,11 +40,11 @@ MCP Server 按以下顺序寻找 MatrixMedia：环境变量 `MATRIXMEDIA_BIN`（
 ```json
 {
   "mcpServers": {
-    "matrixmedia": {
+    "openmedia": {
       "command": "node",
-      "args": ["<MATRIXMEDIA_DIR>/mcp/dist/index.js"],
+      "args": ["<OPENMEDIA_DIR>/mcp/dist/index.js"],
       "env": {
-        "MATRIXMEDIA_DIR": "<MATRIXMEDIA_DIR>"
+        "OPENMEDIA_DIR": "<OPENMEDIA_DIR>"
       }
     }
   }
@@ -66,7 +66,7 @@ MCP Server 按以下顺序寻找 MatrixMedia：环境变量 `MATRIXMEDIA_BIN`（
 ### 长任务与 get_publish_status
 
 视频上传可能需要数分钟到数十分钟，而多数 MCP 客户端（如 WorkBuddy）要求单次调用约 30 秒内返回。
-`publish_video` / `publish_article` 最多阻塞 20 秒（环境变量 `MATRIXMEDIA_INLINE_WAIT_MS` 可调）：
+`publish_video` / `publish_article` 最多阻塞 20 秒（环境变量 `OPENMEDIA_INLINE_WAIT_MS` 可调）：
 
 - 期间完成：直接返回最终结果；失败则直接返回错误。
 - 仍在执行：返回 `{ "status": "running", "jobId": "..." }`，再用 `get_publish_status({ jobId, waitSeconds? })` 轮询；
@@ -208,10 +208,10 @@ MCP Server 按以下顺序寻找 MatrixMedia：环境变量 `MATRIXMEDIA_BIN`（
 
 - `platform` 取值：`dy` `ks` `sph`（抖音 / 快手 / 视频号）
 - `phone` 为分组名（GUI「媒体平台管理」中的分组），账号需已在 GUI 登录
-- 底层 CLI：`cli comments` / `cli comments-reply`。若已安装桌面端还不包含评论子命令，可让 MCP 走源码树：`MATRIXMEDIA_BIN` 指向 `mcp/mm-dev-bin.sh`（包装脚本，把 CLI 调用转发到源码树 electron）
+- 底层 CLI：`cli comments` / `cli comments-reply`。若已安装桌面端还不包含评论子命令，可让 MCP 走源码树：`OPENMEDIA_BIN` 指向 `mcp/mm-dev-bin.sh`（包装脚本，把 CLI 调用转发到源码树 electron）
 - **安全设计**：`reply_comment` 默认 `confirm=false` 为 dry-run——只校验目标评论/作品存在，不发送任何内容；`confirm=true` 才真发，且单次调用只发 1 条。请仅在人工核准回复文案后使用 `confirm=true`。每次调用（含 dry-run）都会追加台账 `<userData>/comments/<分组>/<平台>/reply-log.jsonl`
 - dy/ks 通过 `match_content`（目标评论原文）在评论管理页 DOM 定位；sph 通过 `comment_id` + `work_id`/`work_title` 走助手接口
-- 环境变量 `MM_MCP_COMMENTS_ONLY=1`：只暴露以上 2 个评论 tool——用于与已安装桌面端的 matrixmedia server **并存**部署（避免发布类 tool 重复注册、避免误把发布调用路由到源码树），启动器示例见 `mcp/run-comments-mcp.sh`
+- 环境变量 `OPENMEDIA_MCP_COMMENTS_ONLY=1`：只暴露以上 2 个评论 tool——用于与已安装桌面端的 openmedia server **并存**部署（避免发布类 tool 重复注册、避免误把发布调用路由到源码树），启动器示例见 `mcp/run-comments-mcp.sh`
 
 调用示例（arguments）：
 

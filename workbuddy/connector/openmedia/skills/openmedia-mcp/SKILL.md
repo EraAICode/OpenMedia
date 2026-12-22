@@ -1,17 +1,17 @@
 ---
-name: matrixmedia-mcp
-display_name: 矩媒连接器使用指南
-display_name_en: MatrixMedia Connector Guide
-description: 指导 AI 使用矩媒 MatrixMedia 连接器的 MCP 工具发布视频/文章、检查登录态、查询发布记录与账号数据。触发词：发布视频、矩阵发布、多平台发布、发抖音、发视频号、发小红书、定时发布、发布记录、登录状态、粉丝数据。
-description_zh: 矩媒连接器的工具调用说明
-description_en: How to use the MatrixMedia connector MCP tools
+name: openmedia-mcp
+display_name: OpenMedia连接器使用指南
+display_name_en: OpenMedia Connector Guide
+description: 指导 AI 使用OpenMedia 连接器的 MCP 工具发布视频/文章、检查登录态、查询发布记录与账号数据。触发词：发布视频、矩阵发布、多平台发布、发抖音、发视频号、发小红书、定时发布、发布记录、登录状态、粉丝数据。
+description_zh: OpenMedia连接器的工具调用说明
+description_en: How to use the OpenMedia connector MCP tools
 version: 1.1.0
-author: MatrixMedia
+author: OpenMedia
 ---
 
-# 矩媒 MatrixMedia 连接器
+# OpenMedia 连接器
 
-连接器通过本机已安装的矩媒桌面端执行操作。任何工具返回“未找到 MatrixMedia”时，告诉用户先安装桌面端（https://github.com/hanliang97/MatrixMedia/releases ，国内 https://gitee.com/gzlingyi_0/pubtw/releases ），然后停止。
+连接器通过本机已安装的OpenMedia桌面端执行操作。任何工具返回“未找到 OpenMedia”时，告诉用户先安装桌面端（https://github.com/EraAICode/OpenMedia/releases ，国内 https://github.com/EraAICode/OpenMedia/releases ），然后停止。
 
 平台代码：dy=抖音 ks=快手 sph=视频号 xhs=小红书 blbl=哔哩哔哩 bjh=百家号 tt=头条 fqsp=番茄视频 juejin=掘金。
 
@@ -33,7 +33,7 @@ author: MatrixMedia
 ## 发布流程
 
 1. 参数不全时询问用户；不知道账号时先调 `list_accounts` 让用户选择。`phone` 填账号列表里的 `phone` 字段。
-2. 调 `list_accounts`（带 `platform`）确认目标账号已登录。未登录时请用户打开矩媒桌面端登录该平台账号后再继续。
+2. 调 `list_accounts`（带 `platform`）确认目标账号已登录。未登录时请用户打开OpenMedia桌面端登录该平台账号后再继续。
 3. **发布前必须确认**：列出 平台 / 账号 / 文件 / 标题 / 简介 / 标签 / 定时时间，用户明确同意后再调用 `publish_video`。用户已明确说“直接发”且参数完整时可省略。
 4. 调 `publish_video`（或 `publish_article`）。工具最多等 20 秒：
    - 返回 `status: running` + `jobId`：上传仍在后台进行。告诉用户“正在上传”，然后用 `get_publish_status` 传入 `jobId` 轮询，直到状态不再是 `running`。上传通常需要数分钟，最长约 40 分钟。
@@ -41,7 +41,7 @@ author: MatrixMedia
    - 20 秒内就完成或失败的，会直接返回最终结果或错误。
 5. 根据最终结果总结：
    - `status: success`：成功。
-   - `status: scheduled`：已创建定时任务，提醒用户到点时保持矩媒运行。
+   - `status: scheduled`：已创建定时任务，提醒用户到点时保持OpenMedia运行。
    - `status: needs_attention`：视频号挂链接失败、已存草稿，请用户去视频号后台检查，**不要重发**。
    - `status: failed` 或报错含“登录”：请用户在桌面端重新登录后重试。
    - 报错“参数错误”：修正后最多重试一次。

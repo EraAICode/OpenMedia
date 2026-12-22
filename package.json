@@ -112,7 +112,7 @@
     "extraFiles": [
       {
         "from": "lib/icons/icon.ico",
-        "to": "matrixmedia.ico"
+        "to": "openmedia.ico"
       }
     ],
     "publish": [

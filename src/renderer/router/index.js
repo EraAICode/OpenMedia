@@ -3,8 +3,22 @@ import Layout from "@/layout";
 export const constantRouterMap = [
   {
     path: "/",
-    redirect: "/data-stats",
+    redirect: "/home",
     hidden: true,
+  },
+  {
+    path: "/home",
+    component: Layout,
+    redirect: "/home",
+    hidden: true,
+    children: [
+      {
+        path: "",
+        name: "AI 工作台",
+        component: () => import("@/views/home/index"),
+        meta: { noSlide: true, title: "AI 工作台" },
+      },
+    ],
   },
   {
     path: "/data-stats",

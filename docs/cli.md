@@ -46,7 +46,7 @@ electron . cli login -p dy --phone 13800138000
 内置窗口扫码后若提示「没有可登录的视频号」，而同一微信在系统 Chrome 中可正常登录，可尝试系统 Chrome 回退：
 
 ```bash
-matrixmedia cli login -p sph --phone 账号分组 --browser chrome
+openmedia cli login -p sph --phone 账号分组 --browser chrome
 ```
 
 此模式会显示本机 Chrome / Chromium 窗口，不使用终端二维码。每个账号 partition 使用独立的持久化 Chrome 目录，不读取日常浏览器账号，也不会把内置窗口的旧凭据注入 Chrome。Chrome 端鉴权通过后，替换原账号分区中的视频号 Cookie，再验证应用端会话；仅两端均通过才报告成功，失败会恢复原会话。窗口关闭、超时、鉴权失败返回非零退出码。代理配置沿用该账号设置；带认证的 SOCKS5 代理会自动通过本地 HTTP→SOCKS5 代理桥转发（socks4 仍不支持账号密码认证）。由于旧发布端会裁剪连字符分区，此回退暂拒绝包含连字符的 partition，避免登录成功却无法被发布端读取。
@@ -68,7 +68,7 @@ electron . cli login -p sph --phone 宠物 --show
 无显示器或 SSH 环境下请用 `xvfb-run -a` 提供虚拟显示：
 
 ```bash
-xvfb-run -a ./MatrixMedia-*-linux-x86_64.AppImage cli login -p dy --phone 13800138000
+xvfb-run -a ./OpenMedia-*-linux-x86_64.AppImage cli login -p dy --phone 13800138000
 ```
 
 若 stdout 不是 TTY（如管道重定向），终端截图可能无法正常展示，请在可交互终端中执行。参数见 `cli login --help`。成功后再执行 `cli publish`。
@@ -80,7 +80,7 @@ xvfb-run -a ./MatrixMedia-*-linux-x86_64.AppImage cli login -p dy --phone 138001
 electron . cli publish -p dy --phone 13800138000 -f /path/to/video.mp4 -t "标题"
 
 # Windows 安装包产物
-matrixmedia.exe cli publish -p dy --phone 13800138000 -f C:\video.mp4 -t "标题"
+OpenMedia.exe cli publish -p dy --phone 13800138000 -f C:\video.mp4 -t "标题"
 ```
 
 ### 参数摘要
@@ -235,9 +235,9 @@ electron . cli publish-article -p juejin --phone 13800138000 -t "文章标题" -
 示例：
 
 ```bash
-matrixmedia cli stats -p sph --phone 123
-matrixmedia cli stats-sync -p dy --phone 123
-matrixmedia cli stats-work -p ks --phone 123 --title "你家猫也这样睡？倒挂笼子都不醒"
+openmedia cli stats -p sph --phone 123
+openmedia cli stats-sync -p dy --phone 123
+openmedia cli stats-work -p ks --phone 123 --title "你家猫也这样睡？倒挂笼子都不醒"
 ```
 
 ## 评论互动命令（comments / comments-reply / comments-probe）
@@ -274,13 +274,13 @@ matrixmedia cli stats-work -p ks --phone 123 --title "你家猫也这样睡？�
 
 ```bash
 # 拉评论
-matrixmedia cli comments -p dy --phone 13800138000 --limit 50
-matrixmedia cli comments -p sph --phone 13800138000 --work "视频标题片段"
+openmedia cli comments -p dy --phone 13800138000 --limit 50
+openmedia cli comments -p sph --phone 13800138000 --work "视频标题片段"
 
 # 回复：dry-run 校验 → 人工核准 → 真发
-matrixmedia cli comments-reply -p ks --phone 13800138000 --file replies.json
-matrixmedia cli comments-reply -p ks --phone 13800138000 --file replies.json --execute --max 3
+openmedia cli comments-reply -p ks --phone 13800138000 --file replies.json
+openmedia cli comments-reply -p ks --phone 13800138000 --file replies.json --execute --max 3
 
 # 探针：巡检快手评论页端点
-matrixmedia cli comments-probe -p ks --phone 13800138000 --url "https://cp.kuaishou.com/article/comment" --wait 8000
+openmedia cli comments-probe -p ks --phone 13800138000 --url "https://cp.kuaishou.com/article/comment" --wait 8000
 ```

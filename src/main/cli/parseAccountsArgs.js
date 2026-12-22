@@ -92,7 +92,7 @@ export function accountsHelpText() {
 用法: <应用> cli accounts [选项]
 
 读取 GUI 维护的账号树，对每个账号用 session.fromPartition 查登录 cookie，输出登录态。
-数据来源：<Documents>/MatrixMedia/data/account/*.json（与 GUI 共用）。
+数据来源：<Documents>/OpenMedia/data/account/*.json（与 GUI 共用）。
 
 选项:
   -p, --platform <id>   仅列某个平台：dy|抖音、tt|头条、ks|快手、blbl|哔哩哔哩、bjh|百家号、sph|视频号、juejin|掘金、fqsp|番茄视频
@@ -106,8 +106,8 @@ export function accountsHelpText() {
 退出码: 0 正常输出, 1 异常, 2 参数错误
 
 示例:
-  matrixmedia cli accounts
-  matrixmedia cli accounts -p dy --json
-  matrixmedia cli accounts --phone 13800138000 --logged-out
+  openmedia cli accounts
+  openmedia cli accounts -p dy --json
+  openmedia cli accounts --phone 13800138000 --logged-out
 `.trim();
 }

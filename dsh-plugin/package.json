@@ -1,10 +1,10 @@
 {
-  "name": "dsh-plugin-matrixmedia",
-  "description": "矩媒 MatrixMedia MCP：一键把视频发布到抖音/快手/视频号/小红书/B站/百家号/头条/番茄视频，查账号与发布记录。需本机安装 MatrixMedia 桌面端（见 README）。",
+  "name": "dsh-plugin-openmedia",
+  "description": "OpenMedia MCP：一键把视频发布到抖音/快手/视频号/小红书/B站/百家号/头条/番茄视频，查账号与发布记录。需本机安装 OpenMedia 桌面端（见 README）。",
   "version": "1.0.0",
   "type": "module",
   "keywords": [
-    "matrixmedia",
+    "openmedia",
     "mcp",
     "视频发布",
     "矩阵发布",
@@ -19,18 +19,18 @@
   "license": "GPL-2.0-only",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hanliang97/dsh-plugin-matrixmedia.git"
+    "url": "git+https://github.com/EraAICode/dsh-plugin-openmedia.git"
   },
-  "homepage": "https://github.com/hanliang97/MatrixMedia",
+  "homepage": "https://github.com/EraAICode/OpenMedia",
   "files": [
-    "matrixmedia.cordis.yml",
+    "openmedia.cordis.yml",
     "locale",
     "icon.png",
     "README.md"
   ],
   "dsh": {
     "bundle": {
-      "patch": "./matrixmedia.cordis.yml"
+      "patch": "./openmedia.cordis.yml"
     }
   }
 }

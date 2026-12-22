@@ -13,10 +13,10 @@
  * - Gist 里有、Issue 里没有的条目保留（直接写入 Gist 的需求不经过 Issue）
  *
  * Token 来源优先级（与遥测一致）：
- *   1. 环境变量 MATRIXMEDIA_GIST_TOKEN
+ *   1. 环境变量 OPENMEDIA_GIST_TOKEN
  *   2. scripts/telemetry-secret.json（gitignored）
  *   3. src/main/services/telemetrySecret.generated.js（构建期生成，gitignored）
- *   4. ~/.matrixmedia/gist-token
+ *   4. ~/.openmedia/gist-token
  *
  * 用法：
  *   node scripts/sync-requirements.js          # 同步并写入
@@ -31,7 +31,7 @@ const os = require("os");
 const https = require("https");
 
 const ROOT = path.resolve(__dirname, "..");
-const REPO = "hanliang97/MatrixMedia"; // 与 website/.vitepress/theme 中保持一致
+const REPO = "EraAICode/OpenMedia"; // 与 website/.vitepress/theme 中保持一致
 const GIST_FILENAME = "requirements.json";
 const DEFAULT_GIST_ID = "9bd67e622baa655abf30cc151f0fcf5a";
 
@@ -75,7 +75,7 @@ function readGeneratedSecret() {
 
 function readTokenFile() {
   try {
-    const p = path.join(os.homedir(), ".matrixmedia", "gist-token");
+    const p = path.join(os.homedir(), ".openmedia", "gist-token");
     if (fs.existsSync(p)) return fs.readFileSync(p, "utf8").trim();
   } catch {}
   return "";
@@ -86,12 +86,12 @@ function getConfig() {
   const generated = readGeneratedSecret();
   return {
     gistId:
-      readEnv("MATRIXMEDIA_GIST_ID") ||
+      readEnv("OPENMEDIA_GIST_ID") ||
       local.gistId ||
       generated.gistId ||
       DEFAULT_GIST_ID,
     token:
-      readEnv("MATRIXMEDIA_GIST_TOKEN") ||
+      readEnv("OPENMEDIA_GIST_TOKEN") ||
       local.gistToken ||
       local.gist_token ||
       generated.gistToken ||
@@ -110,7 +110,7 @@ function githubRequest(pathname, token, method = "GET", body) {
         path: pathname,
         method,
         headers: {
-          "User-Agent": "MatrixMedia-sync-requirements",
+          "User-Agent": "OpenMedia-sync-requirements",
           Accept: "application/vnd.github+json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(payload
@@ -172,7 +172,7 @@ async function main() {
   const { gistId, token } = getConfig();
   if (!token) {
     throw new Error(
-      "未找到 Gist Token（env MATRIXMEDIA_GIST_TOKEN / scripts/telemetry-secret.json / telemetrySecret.generated.js / ~/.matrixmedia/gist-token）"
+      "未找到 Gist Token（env OPENMEDIA_GIST_TOKEN / scripts/telemetry-secret.json / telemetrySecret.generated.js / ~/.openmedia/gist-token）"
     );
   }
 

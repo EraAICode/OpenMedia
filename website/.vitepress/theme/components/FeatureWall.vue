@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 
 import { loadGistEvents, saveGistFile, GIST_ID, REQ_FILE } from '../utils/gistStats'
 
-const REPO = 'hanliang97/MatrixMedia'
+const REPO = 'EraAICode/OpenMedia'
 
 const TYPES = [
   { value: 'feature', label: '功能需求' },

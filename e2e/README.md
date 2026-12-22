@@ -23,7 +23,7 @@
 3. 生成测试视频需要 ffmpeg（或用 `--video` 指定已有 mp4，建议 <10MB 竖屏）；
 4. **运行产物必须包含 #42 修复**（回执带 `draftVerified` 字段）。旧产物仍可跑，
    但结果会标记为 `LEGACY_SUCCESS`（回报成功但无法自动确认）；
-5. 复验**打包产物**时用 `--app-mode installed`（默认探测 `/Applications/matrixmedia.app`，
+5. 复验**打包产物**时用 `--app-mode installed`（默认探测 `/Applications/OpenMedia.app`，
    可用 `--app` 指定）。
 
 ## 用法
@@ -77,7 +77,7 @@ node e2e/run.js --phone 123456 --video /path/to/test.mp4
 
 1. 打开 `e2e/artifacts/<runId>/report.md`，看「诊断行」里 App 实际观测到的页面提示
    （`页面提示「...」`）与 `draftUrlUnchanged`；
-2. 对照失败截图（`~/Documents/MatrixMedia/fail-screenshots/`）确认页面真实状态；
+2. 对照失败截图（`~/Documents/OpenMedia/fail-screenshots/`）确认页面真实状态；
 3. 在 `publishOutcome.js` 的 `DRAFT_SUCCESS_PATTERNS` / `DRAFT_FAILURE_PATTERNS` /
    `DRAFT_VALIDATION_PATTERNS` 中补充该平台文案；
 4. `yarn test:publish-abnormal` 补对应用例；

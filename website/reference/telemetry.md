@@ -1,11 +1,11 @@
 ---
 title: 遥测（打开统计）
-description: MatrixMedia 匿名打开统计的数据字段、上报流程、关闭方式与自建后端说明。
+description: OpenMedia 匿名打开统计的数据字段、上报流程、关闭方式与自建后端说明。
 ---
 
 # 遥测（打开统计）
 
-MatrixMedia 在应用启动时会向一个公开 GitHub Gist 追加一条**匿名**事件，用于统计"谁打开了 Electron"。本页说明数据字段、上报流程与关闭方式。
+OpenMedia 在应用启动时会向一个公开 GitHub Gist 追加一条**匿名**事件，用于统计"谁打开了 Electron"。本页说明数据字段、上报流程与关闭方式。
 
 ## 采集字段
 
@@ -37,8 +37,8 @@ MatrixMedia 在应用启动时会向一个公开 GitHub Gist 追加一条**匿�
 
 任选其一：
 
-- 设置环境变量 `MATRIXMEDIA_DISABLE_TELEMETRY=1`
-- 在用户主目录创建文件 `~/.matrixmedia/no-telemetry`（内容任意）
+- 设置环境变量 `OPENMEDIA_DISABLE_TELEMETRY=1`
+- 在用户主目录创建文件 `~/.openmedia/no-telemetry`（内容任意）
 - 在应用「项目详情 → 隐私设置」中关闭匿名启动统计。界面使用同一个 `no-telemetry` 文件，GUI 与 CLI 共用，下次启动生效；环境变量禁用时，界面不能重新启用。
 
 ## 自建后端（维护者）
@@ -47,11 +47,11 @@ MatrixMedia 在应用启动时会向一个公开 GitHub Gist 追加一条**匿�
 2. 记下 Gist id。
 3. 创建一个有 `gist` 权限的 GitHub Token。
 4. Electron 端配置（二选一）：
-   - 环境变量 `MATRIXMEDIA_GIST_ID` / `MATRIXMEDIA_GIST_TOKEN`
-   - token 放到 `~/.matrixmedia/gist-token` 文件
+   - 环境变量 `OPENMEDIA_GIST_ID` / `OPENMEDIA_GIST_TOKEN`
+   - token 放到 `~/.openmedia/gist-token` 文件
 5. 官网侧编辑 `website/.vitepress/theme/utils/gistStats.js`，把 `GIST_ID` 填为同一 gist id，`GIST_OWNER` 填为 gist 所属 GitHub 用户名（官网通过 `gist.githubusercontent.com/<owner>/<id>/raw/<file>` 读取数据，避免未认证 REST API 的 60 次/小时/IP 限额）。
 
 ## 相关源码
 
-- Electron 端：[`src/main/services/usageTelemetry.js`](https://github.com/hanliang97/MatrixMedia/blob/main/src/main/services/usageTelemetry.js)
-- 官网看板：[`website/.vitepress/theme/components/ActiveUsersBoard.vue`](https://github.com/hanliang97/MatrixMedia/blob/main/website/.vitepress/theme/components/ActiveUsersBoard.vue)
+- Electron 端：[`src/main/services/usageTelemetry.js`](https://github.com/EraAICode/OpenMedia/blob/main/src/main/services/usageTelemetry.js)
+- 官网看板：[`website/.vitepress/theme/components/ActiveUsersBoard.vue`](https://github.com/EraAICode/OpenMedia/blob/main/website/.vitepress/theme/components/ActiveUsersBoard.vue)

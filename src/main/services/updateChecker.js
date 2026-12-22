@@ -117,7 +117,7 @@ function compareSemver(remoteRaw, localRaw) {
  * 是否下载由调用方（用户确认后）通过 downloadLatestUpdate 触发。
  */
 async function checkForUpdate() {
-  // OpenMedia 与官方矩媒隔离：不再查询/下载官方 Gitee 发布
+  // OpenMedia 与官方OpenMedia隔离：不再查询/下载官方 Gitee 发布
   if (OFFICIAL_UPDATE_DISABLED) return { hasUpdate: false, disabled: true, latestVersion: version, currentVersion: version };
   const lastData = await getLatestRelease();
   if (!lastData) {
@@ -149,7 +149,7 @@ async function checkForUpdate() {
  * 进度通过窗口 webContents 的 download-progress / download-done 等事件推送。
  */
 async function downloadLatestUpdate(win) {
-  // OpenMedia 与官方矩媒隔离：不再查询/下载官方 Gitee 发布
+  // OpenMedia 与官方OpenMedia隔离：不再查询/下载官方 Gitee 发布
   if (OFFICIAL_UPDATE_DISABLED) return { success: false, disabled: true, message: "OpenMedia 已关闭官方更新" };
   try {
     const lastData = await getLatestRelease();

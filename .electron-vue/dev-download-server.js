@@ -186,7 +186,7 @@ function renderDirectoryPage(buildDir, currentPath, entries) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MatrixMedia Dev Build</title>
+  <title>OpenMedia Dev Build</title>
   <style>
     body { margin: 32px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2937; }
     h1 { margin: 0 0 8px; font-size: 24px; }
@@ -207,7 +207,7 @@ function renderDirectoryPage(buildDir, currentPath, entries) {
   </style>
 </head>
 <body>
-  <h1>MatrixMedia Dev Build</h1>
+  <h1>OpenMedia Dev Build</h1>
   <p>${escapeHtml(buildDir)}</p>
   <div class="upload-box" id="upload-box">
     <p>拖入文件到此处上传${

@@ -1,6 +1,11 @@
 import path from "path";
 import fs from "fs";
-import { normalizeCoverForUpload } from "../coverCompat.js";
+import {
+  normalizeCoverForUpload,
+  resolveSiblingShareCover,
+  SHARE_COVER_TARGET_WIDTH,
+  SHARE_COVER_TARGET_HEIGHT,
+} from "../coverCompat.js";
 import maybeClosePublishWindow from "./closeWindow.js";
 import { head, matchesHead, replaceAllText } from "./textReadback.js";
 import { resolveVideoLinkOption } from "../../../shared/videoLink.js";
@@ -155,64 +160,199 @@ async function tryDeclareOriginal(page) {
 }
 
 /**
- * 视频号自定义封面（探针实证配方）：
- * 点 .vertical-cover-wrap 槽位 → weui-desktop-dialog「编辑封面」→「上传封面」→
- * .single-cover-uploader-wrap 内隐藏 file input（accept=jpeg/jpg/png，勿传 webp）注入 →
- * 「确定」→ 校验 .cover-img-vertical 槽位 img src 变化 + 弹窗已关闭。
- * 封面为「个人主页和分享卡片(3:4)」——3:4 竖图（如 1080x1440）恰好匹配。
+ * 视频号封面双槽位配置（2026-12 探针自 chunk-common.42df990e.js 实证）：
+ * - 个人主页卡片 3:4（.vertical-cover-wrap）：竖屏与横屏视频均必有
+ * - 分享卡片 4:3（.horizon-cover-wrap）：仅横屏视频（ratio > 1）出现，用于微信群/朋友圈转发卡片
  */
-async function uploadSphCustomCover(page, coverPath) {
-  if (!fs.existsSync(coverPath)) {
-    throw new Error(`封面文件不存在: ${coverPath}`);
-  }
-  // 封面归一：视频号 file input 只收 jpeg/jpg/png，非 3:4 源图居中裁切成
-  // 1080×1440 jpg（失败回退原图，不阻断发布）
-  coverPath = await normalizeCoverForUpload(coverPath);
+export const SPH_COVER_SLOTS = {
+  vertical: {
+    name: "个人主页卡片(3:4)",
+    slotSelectors: [
+      ".vertical-cover-wrap .edit-btn",
+      ".vertical-cover-wrap",
+      ".cover-preview-wrap",
+    ],
+    presenceSelectors: [".vertical-cover-wrap", ".cover-preview-wrap"],
+    imgSelectors: [
+      ".vertical-cover-wrap .vertical-img-size",
+      ".cover-img-vertical",
+      ".vertical-cover-wrap img",
+    ],
+    dialogRegexSource: "编辑封面|编辑个人主页卡片|个人主页卡片",
+  },
+  horizon: {
+    name: "分享卡片(4:3)",
+    slotSelectors: [".horizon-cover-wrap .edit-btn", ".horizon-cover-wrap"],
+    presenceSelectors: [".horizon-cover-wrap"],
+    imgSelectors: [
+      ".horizon-cover-wrap .horizon-img-size",
+      ".horizon-cover-wrap img",
+    ],
+    dialogRegexSource: "编辑分享卡片|分享卡片|编辑封面",
+  },
+};
 
-  const srcBefore = await page.evaluate(() => {
+/**
+ * 决定横屏视频 4:3 分享卡片使用的源图路径：
+ * 1) 显式传入的 shareCoverPath（且文件存在）
+ * 2) 主封面同目录自动配对的 4:3 兄弟图（如 封面_3x4.png → 封面_4x3.png）
+ * 3) 回退主封面 coverPath（后续由 normalizeCoverForUpload 归一到 1440×1080）
+ */
+export function resolveSphShareCoverPath(coverPath, explicitShareCoverPath = "") {
+  const explicit = String(explicitShareCoverPath || "").trim();
+  if (explicit && fs.existsSync(explicit)) {
+    return explicit;
+  }
+  return resolveSiblingShareCover(coverPath);
+}
+
+/**
+ * 等待指定封面槽位可见（用于判断横屏视频是否出现了 .horizon-cover-wrap）。
+ */
+async function waitSphCoverSlotVisible(page, presenceSelectors, timeoutMs = 3000) {
+  const deadline = Date.now() + Math.max(timeoutMs, 0);
+  do {
+    const visible = await page
+      .evaluate((sels) => {
+        const app = document.querySelector("wujie-app.wujie_iframe");
+        const root = app && app.shadowRoot;
+        if (!root) return false;
+        for (const sel of sels) {
+          const el = root.querySelector(sel);
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) return true;
+        }
+        return false;
+      }, presenceSelectors)
+      .catch(() => false);
+    if (visible) return true;
+    if (Date.now() < deadline) {
+      await page.waitForTimeout(500).catch(() => {});
+    }
+  } while (Date.now() < deadline);
+  return false;
+}
+
+/**
+ * 上传单个视频号封面槽位（3:4 个人主页卡片 或 4:3 分享卡片）：
+ * 1) 记录槽位 img srcBefore
+ * 2) 点击槽位；若弹出「使用此素材作为封面？」推荐气泡（.img-recommend-wrap），自动点「直接编辑」
+ * 3) 等目标 .weui-desktop-dialog 打开 → 若有「上传封面」tab 则切换
+ * 4) 优先在当前可见目标 dialog 内找图片 file input（避免 4:3 误注 3:4 残留 input）并 uploadFile
+ * 5) 点「确定/确认/完成」（最多补点 4 次）→ 校验弹窗关闭 + img src 变化（或「封面已更新」toast）
+ */
+export async function uploadSphCoverSlot(page, slot, coverPath) {
+  const srcBefore = await page.evaluate((imgSels) => {
     const app = document.querySelector("wujie-app.wujie_iframe");
     const root = app && app.shadowRoot;
-    const img = root && root.querySelector(".cover-img-vertical");
-    return img ? img.src : "";
-  });
+    if (!root) return "";
+    for (const sel of imgSels) {
+      const img = root.querySelector(sel);
+      if (img && img.src) return img.src;
+    }
+    return "";
+  }, slot.imgSelectors);
 
-  // 打开「编辑封面」弹窗：视频刚出现「删除」标签时后台可能仍在抽帧转码，封面槽位短暂不可点；
-  // 先滚动回可视区再点击，并重试最多 6 轮 × 10s（共 60s），彻底根治偶发 Waiting failed: 15000ms exceeded。
   const isCoverDialogOpen = () =>
-    page.evaluate(() => {
+    page.evaluate((rxSource) => {
       const app = document.querySelector("wujie-app.wujie_iframe");
       const root = app && app.shadowRoot;
       if (!root) return false;
+      const rx = new RegExp(rxSource);
       for (const d of root.querySelectorAll(".weui-desktop-dialog")) {
         const t = (d.textContent || "").replace(/\s+/g, "");
         const r = d.getBoundingClientRect();
-        if (/编辑封面|编辑个人主页卡片|个人主页卡片/.test(t) && r.width > 0) return true;
+        if (rx.test(t) && r.width > 0) return true;
       }
       return false;
+    }, slot.dialogRegexSource);
+
+  const clickRecommendDirectEdit = () =>
+    page.evaluate(() => {
+      const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
+      const app = document.querySelector("wujie-app.wujie_iframe");
+      const root = app && app.shadowRoot;
+      if (!root) return { clicked: false };
+      for (const wrap of root.querySelectorAll(".img-recommend-wrap")) {
+        const wr = wrap.getBoundingClientRect();
+        if (wr.width <= 0 || wr.height <= 0) continue;
+        if (typeof wrap.checkVisibility === "function" && !wrap.checkVisibility()) {
+          continue;
+        }
+        const style = typeof getComputedStyle === "function" ? getComputedStyle(wrap) : null;
+        if (style && (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0)) {
+          continue;
+        }
+        const btn =
+          wrap.querySelector(".btn-directly-edit") ||
+          [...wrap.querySelectorAll("button,[role='button'],mp-button,a,div,span")].find(
+            (el) => el.getBoundingClientRect().width > 0 && el.children.length <= 2 && norm(el.textContent) === "直接编辑"
+          );
+        if (!btn) continue;
+        const target =
+          (btn.querySelector && btn.querySelector("button, a")) ||
+          (btn.shadowRoot && btn.shadowRoot.querySelector("button, a")) ||
+          btn;
+        target.click();
+        const r = target.getBoundingClientRect();
+        return {
+          clicked: true,
+          targetTag: target.tagName || "",
+          btnHtml: String(btn.outerHTML || "").slice(0, 160),
+          rect: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
+        };
+      }
+      return { clicked: false };
+    });
+
+  const dumpVisibleDialogs = () =>
+    page.evaluate(() => {
+      const app = document.querySelector("wujie-app.wujie_iframe");
+      const root = app && app.shadowRoot;
+      const collect = (ctx, label) => {
+        if (!ctx) return [];
+        return [...ctx.querySelectorAll('.weui-desktop-dialog, [class*="dialog"]')]
+          .filter((d) => {
+            const r = d.getBoundingClientRect();
+            return r.width > 50 && r.height > 50;
+          })
+          .slice(0, 6)
+          .map((d) => ({
+            ctx: label,
+            cls: String(d.className || "").slice(0, 80),
+            text: (d.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80),
+          }));
+      };
+      return [...collect(root, "shadowRoot"), ...collect(document, "document")];
     });
 
   let dialogOpened = false;
   let lastClickFound = false;
   for (let attempt = 1; attempt <= 6 && !dialogOpened; attempt++) {
-    lastClickFound = await page.evaluate(() => {
+    lastClickFound = await page.evaluate((sels) => {
       const app = document.querySelector("wujie-app.wujie_iframe");
       const root = app && app.shadowRoot;
       if (!root) return false;
-      const slot =
-        root.querySelector(".vertical-cover-wrap .edit-btn") ||
-        root.querySelector(".vertical-cover-wrap") ||
-        root.querySelector(".cover-preview-wrap");
-      if (!slot) return false;
-      slot.scrollIntoView({ block: "center", inline: "center" });
-      slot.click();
+      let slotEl = null;
+      for (const sel of sels) {
+        const found = root.querySelector(sel);
+        if (found) {
+          slotEl = found;
+          break;
+        }
+      }
+      if (!slotEl) return false;
+      slotEl.scrollIntoView({ block: "center", inline: "center" });
+      slotEl.click();
       return true;
-    });
+    }, slot.slotSelectors);
     if (!lastClickFound) {
       if (attempt < 6) {
         await page.waitForTimeout(2000);
         continue;
       }
-      throw new Error("未找到视频号封面编辑入口（.vertical-cover-wrap）");
+      throw new Error(`未找到视频号${slot.name}编辑入口（${slot.slotSelectors[0]}）`);
     }
     const deadline = Date.now() + 10000;
     while (Date.now() < deadline) {
@@ -221,26 +361,40 @@ async function uploadSphCustomCover(page, coverPath) {
         dialogOpened = true;
         break;
       }
+      const rec = await clickRecommendDirectEdit().catch(() => ({ clicked: false }));
+      if (rec && rec.clicked) {
+        console.log(
+          `[sph] ${slot.name}检测到「使用此素材作为封面」推荐框，已点击「直接编辑」(${rec.targetTag})`
+        );
+        await page.waitForTimeout(800);
+        if (await isCoverDialogOpen().catch(() => false)) {
+          dialogOpened = true;
+          break;
+        }
+        const dlgs = await dumpVisibleDialogs().catch(() => []);
+        console.warn(
+          `[sph] ${slot.name}点击「直接编辑」800ms 后弹窗仍未识别，btnHtml=${rec.btnHtml || ""}，可见弹窗=${JSON.stringify(dlgs)}`
+        );
+      }
     }
     if (!dialogOpened && attempt < 6) {
-      console.warn(`[sph] 封面弹窗第 ${attempt} 次点击未弹出（视频可能仍在生成封面帧），重试`);
+      console.warn(`[sph] ${slot.name}弹窗第 ${attempt} 次点击未弹出（视频可能仍在生成封面帧），重试`);
     }
   }
   if (!dialogOpened) {
-    throw new Error("等待视频号「编辑封面」弹窗超时（60s，可能视频仍在转码或页面改版）");
+    throw new Error(`等待视频号${slot.name}编辑弹窗超时（60s，可能视频仍在转码或页面改版）`);
   }
   await page.waitForTimeout(1200);
 
-  // 切到「上传封面」
-  const tabbed = await page.evaluate(() => {
+  // 切到「上传封面」tab（新版弹窗若无 tab 直接继续找图片 input）
+  const tabbed = await page.evaluate((rxSource) => {
     const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
     const app = document.querySelector("wujie-app.wujie_iframe");
     const root = app && app.shadowRoot;
     if (!root) return false;
+    const rx = new RegExp(rxSource);
     const dlg = [...root.querySelectorAll(".weui-desktop-dialog")].find(
-      (d) =>
-        /编辑封面|编辑个人主页卡片|个人主页卡片/.test(d.textContent || "") &&
-        d.getBoundingClientRect().width > 0
+      (d) => rx.test((d.textContent || "").replace(/\s+/g, "")) && d.getBoundingClientRect().width > 0
     );
     if (!dlg) return false;
     for (const el of dlg.querySelectorAll("*")) {
@@ -252,100 +406,156 @@ async function uploadSphCustomCover(page, coverPath) {
       }
     }
     return false;
-  });
-  // 新版「编辑个人主页卡片」弹窗没有「上传封面」tab，底部「+」块直接带图片 input，找不到 tab 时继续
-  if (!tabbed) console.warn("[sph] 封面弹窗内无「上传封面」tab（新版弹窗），直接找图片 input");
+  }, slot.dialogRegexSource);
+  if (!tabbed) {
+    console.warn(`[sph] ${slot.name}弹窗内无「上传封面」tab（新版弹窗），直接找图片 input`);
+  }
   await page.waitForTimeout(1200);
 
-  // 注入图片文件（探针实证：input 挂 .single-cover-uploader-wrap，隐藏可注入）
-  const inputHandle = await page.evaluateHandle(() => {
+  // 优先在当前可见目标 dialog 内定位 file input，避免 4:3 误注入 3:4 残留 input
+  const inputHandle = await page.evaluateHandle((rxSource) => {
     const app = document.querySelector("wujie-app.wujie_iframe");
     const root = app && app.shadowRoot;
     if (!root) return null;
+    const rx = new RegExp(rxSource);
+    const dlg = [...root.querySelectorAll(".weui-desktop-dialog")].find(
+      (d) => rx.test((d.textContent || "").replace(/\s+/g, "")) && d.getBoundingClientRect().width > 0
+    );
+    const scope = dlg || root;
     return (
+      scope.querySelector('.single-cover-uploader-wrap input[type="file"]') ||
+      [...scope.querySelectorAll('input[type="file"]')].find((i) =>
+        /image/.test(i.accept || "")
+      ) ||
       root.querySelector('.single-cover-uploader-wrap input[type="file"]') ||
       [...root.querySelectorAll('input[type="file"]')].find((i) =>
         /image/.test(i.accept || "")
       ) ||
       null
     );
-  });
+  }, slot.dialogRegexSource);
   const inputEl = inputHandle.asElement();
-  if (!inputEl) throw new Error("未找到视频号封面上传 file input");
+  if (!inputEl) throw new Error(`未找到视频号${slot.name}上传 file input`);
   await inputEl.uploadFile(path.resolve(coverPath));
-  console.log("[sph] 封面文件已注入上传区:", coverPath);
+  console.log(`[sph] ${slot.name}封面文件已注入上传区:`, coverPath);
 
-  // 等上传+裁剪视图落定（1080x1440 与 3:4 槽位同比，通常无强制裁剪步骤）
   await page.waitForTimeout(5000);
 
-  // 点「确定」（兜底再试「确认」）；图片未处理完时点了不关，最多补点 4 次
-  const clickConfirm = () => page.evaluate(() => {
-    const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
-    const app = document.querySelector("wujie-app.wujie_iframe");
-    const root = app && app.shadowRoot;
-    if (!root) return { ok: false, reason: "no-shadow" };
-    const dlg = [...root.querySelectorAll(".weui-desktop-dialog")].find(
-      (d) =>
-        /编辑封面|编辑个人主页卡片|个人主页卡片/.test(d.textContent || "") &&
-        d.getBoundingClientRect().width > 0
-    );
-    if (!dlg) return { ok: false, reason: "no-dialog" };
-    for (const label of ["确定", "确认", "完成"]) {
-      for (const b of dlg.querySelectorAll(
-        "button,.weui-desktop-btn,[role='button']"
-      )) {
-        const r = b.getBoundingClientRect();
-        if (r.width > 0 && !b.disabled && norm(b.textContent) === label) {
-          b.click();
-          return { ok: true, label };
+  const clickConfirm = () =>
+    page.evaluate((rxSource) => {
+      const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
+      const app = document.querySelector("wujie-app.wujie_iframe");
+      const root = app && app.shadowRoot;
+      if (!root) return { ok: false, reason: "no-shadow" };
+      const rx = new RegExp(rxSource);
+      const dlg = [...root.querySelectorAll(".weui-desktop-dialog")].find(
+        (d) => rx.test((d.textContent || "").replace(/\s+/g, "")) && d.getBoundingClientRect().width > 0
+      );
+      if (!dlg) return { ok: false, reason: "no-dialog" };
+      for (const label of ["确定", "确认", "完成"]) {
+        for (const b of dlg.querySelectorAll(
+          "button,.weui-desktop-btn,[role='button']"
+        )) {
+          const r = b.getBoundingClientRect();
+          if (r.width > 0 && !b.disabled && norm(b.textContent) === label) {
+            b.click();
+            return { ok: true, label };
+          }
         }
       }
-    }
-    return { ok: false, reason: "no-确定/确认" };
-  });
+      return { ok: false, reason: "no-确定/确认" };
+    }, slot.dialogRegexSource);
+
   const confirmed = await clickConfirm();
   if (!confirmed.ok) {
-    throw new Error(`视频号封面弹窗确认失败: ${confirmed.reason}`);
+    throw new Error(`视频号${slot.name}弹窗确认失败: ${confirmed.reason}`);
   }
-  console.log("[sph] 封面弹窗已点「" + confirmed.label + "」");
+  console.log(`[sph] ${slot.name}弹窗已点「${confirmed.label}」`);
   await page.waitForTimeout(3500);
   for (let i = 0; i < 4; i++) {
     const again = await clickConfirm();
-    if (!again.ok) break; // 弹窗已关
-    console.log(`[sph] 封面弹窗仍开，补点「${again.label}」(${i + 1})`);
+    if (!again.ok) break;
+    console.log(`[sph] ${slot.name}弹窗仍开，补点「${again.label}」(${i + 1})`);
     await page.waitForTimeout(3000);
   }
 
-  // 校验：弹窗已关 + 槽位 img src 相对设置前变化；微信 CDN 域名为强信号
-  const after = await page.evaluate(() => {
-    const app = document.querySelector("wujie-app.wujie_iframe");
-    const root = app && app.shadowRoot;
-    if (!root) return { src: "", dialogOpen: false };
-    const img = root.querySelector(".cover-img-vertical");
-    const dlg = [...root.querySelectorAll(".weui-desktop-dialog")].find(
-      (d) =>
-        /编辑封面|编辑个人主页卡片|个人主页卡片/.test(d.textContent || "") &&
-        d.getBoundingClientRect().width > 0
-    );
-    const toast = /封面已更新/.test(root.textContent || "") || /封面已更新/.test(document.body.innerText || "");
-    return { src: img ? img.src : "", dialogOpen: !!dlg, toast };
-  });
-  // 新版页面槽位类名变了时 src 为空：弹窗已关 + 「封面已更新」提示也视为成功
-  const changed = (!!after.src && after.src !== srcBefore) || (!after.dialogOpen && (after.toast || (!after.src && !srcBefore)));
+  const after = await page.evaluate(
+    ({ imgSels, rxSource }) => {
+      const app = document.querySelector("wujie-app.wujie_iframe");
+      const root = app && app.shadowRoot;
+      if (!root) return { src: "", dialogOpen: false, toast: false };
+      let src = "";
+      for (const sel of imgSels) {
+        const img = root.querySelector(sel);
+        if (img && img.src) {
+          src = img.src;
+          break;
+        }
+      }
+      const rx = new RegExp(rxSource);
+      const dlg = [...root.querySelectorAll(".weui-desktop-dialog")].find(
+        (d) => rx.test((d.textContent || "").replace(/\s+/g, "")) && d.getBoundingClientRect().width > 0
+      );
+      const toast =
+        /封面已更新/.test(root.textContent || "") ||
+        /封面已更新/.test(document.body.innerText || "");
+      return { src, dialogOpen: !!dlg, toast };
+    },
+    { imgSels: slot.imgSelectors, rxSource: slot.dialogRegexSource }
+  );
+
+  const changed =
+    (!!after.src && after.src !== srcBefore) ||
+    (!after.dialogOpen && (after.toast || (!after.src && !srcBefore)));
   if (!changed) {
     throw new Error(
-      `视频号封面设置后槽位图片未变化（src=${(after.src || "").slice(0, 120)}, 弹窗仍开=${after.dialogOpen}）`
+      `视频号${slot.name}设置后槽位图片未变化（src=${(after.src || "").slice(0, 120)}, 弹窗仍开=${after.dialogOpen}）`
     );
   }
   const cdn = /qpic|weixin|wechat|wx\.qq|qq\.com/.test(after.src || "");
   console.log(
-    `[sph] 自定义封面已设置并校验通过（src变化=true, CDN=${cdn}, 弹窗已关=${!after.dialogOpen}）: ${after.src.slice(0, 120)}`
+    `[sph] ${slot.name}已设置并校验通过（src变化=${after.src !== srcBefore}, CDN=${cdn}, 弹窗已关=${!after.dialogOpen}）: ${after.src.slice(0, 120)}`
   );
   if (after.dialogOpen) {
-    console.warn("[sph] ⚠️ 封面弹窗未关闭，尝试 Esc 收敛");
+    console.warn(`[sph] ⚠️ ${slot.name}弹窗未关闭，尝试 Esc 收敛`);
     await page.keyboard.press("Escape").catch(() => {});
     await page.waitForTimeout(1000);
   }
+}
+
+/**
+ * 视频号自定义封面（双槽位）：
+ * 1) 必传「个人主页卡片(3:4)」：归一 1080×1440 jpg
+ * 2) 横屏视频若出现「分享卡片(4:3)」（.horizon-cover-wrap），自动配对同目录 4:3 封面（无则复用主封面并归一 1440×1080）上传
+ */
+export async function uploadSphCustomCover(page, coverPath, explicitShareCoverPath = "") {
+  if (!fs.existsSync(coverPath)) {
+    throw new Error(`封面文件不存在: ${coverPath}`);
+  }
+  const verticalCoverPath = await normalizeCoverForUpload(coverPath);
+  await uploadSphCoverSlot(page, SPH_COVER_SLOTS.vertical, verticalCoverPath);
+
+  const hasHorizonSlot = await waitSphCoverSlotVisible(
+    page,
+    SPH_COVER_SLOTS.horizon.presenceSelectors,
+    3000
+  );
+  if (!hasHorizonSlot) {
+    console.log("[sph] 未检测到 4:3 分享卡片槽位（竖屏视频），跳过");
+    return;
+  }
+
+  const shareRawPath = resolveSphShareCoverPath(coverPath, explicitShareCoverPath);
+  if (shareRawPath !== coverPath) {
+    console.log(`[sph] 检测到横屏 4:3 分享卡片槽位，匹配 4:3 封面: ${shareRawPath}`);
+  } else {
+    console.log("[sph] 检测到横屏 4:3 分享卡片槽位，未找到同目录 4:3 封面，复用主封面归一至 1440×1080");
+  }
+  const normalizedSharePath = await normalizeCoverForUpload(shareRawPath, {
+    width: SHARE_COVER_TARGET_WIDTH,
+    height: SHARE_COVER_TARGET_HEIGHT,
+  });
+  await uploadSphCoverSlot(page, SPH_COVER_SLOTS.horizon, normalizedSharePath);
 }
 
 /**
@@ -793,8 +1003,9 @@ export default async function (page, data, window, event, onFinish) {
     // 自定义封面：仅当传入 coverPath；失败抛错中止本次发布
     // （封面是缩略图点击的命脉，不允许静默跳过——与抖音流程同策略）
     const coverPath = data.data && data.data.coverPath;
+    const shareCoverPath = data.data && data.data.shareCoverPath;
     if (coverPath) {
-      await uploadSphCustomCover(page, coverPath);
+      await uploadSphCustomCover(page, coverPath, shareCoverPath);
     }
 
     // 合集：按名称选择（合集需事先在视频号后台建好）；选不上抛错中止，避免作品落到合集外
@@ -824,8 +1035,8 @@ export default async function (page, data, window, event, onFinish) {
       do {
         try {
           const visible = await readVisibleSphDialogTexts(page);
-          // 「将此次编辑保留?」为常驻隐藏模板（保存成功后仍会误捕），排除
-          const bad = visible.find((t) => !/将此次编辑保留/.test(t));
+          // 「将此次编辑保留?」「删除后需重新上传」为常驻隐藏模板（保存成功后仍会误捕），排除
+          const bad = visible.find((t) => !/将此次编辑保留|删除后需重新上传/.test(t));
           if (bad) {
             rejectText = bad;
             break;

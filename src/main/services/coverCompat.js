@@ -19,6 +19,8 @@ import crypto from "crypto";
 
 export const COVER_TARGET_WIDTH = 1080;
 export const COVER_TARGET_HEIGHT = 1440;
+export const SHARE_COVER_TARGET_WIDTH = 1440;
+export const SHARE_COVER_TARGET_HEIGHT = 1080;
 
 /**
  * 3:4 居中裁切矩形计算（纯函数，便于单测）。
@@ -102,11 +104,88 @@ function loadNativeImage() {
   return cachedNativeImage;
 }
 
-/** 归一产物路径：按源路径+大小+mtime hash 命名，同一源图重试复用同一产物，tmpdir 不膨胀 */
-function tempCoverPath(coverPath, stat) {
+/**
+ * 同目录 4:3 分享封面自动配对：
+ * - 若主封面文件名含竖版比例标记（3x4 / 9x16），取标记前 prefix，匹配同目录同 prefix 且含 4x3 标记的 jpg/png；
+ * - 若不含比例标记，匹配 `<stem>_4x3` / `<stem>-4x3` / `<stem>_share` / `<stem>-share`。
+ * - 多候选时优先同扩展名，再按字典序稳定排序；无匹配或目录不可读时安全回退原封面路径。
+ */
+export function resolveSiblingShareCover(coverPath) {
+  try {
+    const abs = path.resolve(coverPath);
+    const dir = path.dirname(abs);
+    const ext = path.extname(abs);
+    const lowerExt = ext.toLowerCase();
+    const stem = path.basename(abs, ext);
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+
+    const ratioMatch = stem.match(/(^|[-_\s.])(3[xX_-]4|9[xX_-]16)(?=([-_\s.]|$))/);
+    const candidates = [];
+
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      const candExt = path.extname(entry.name);
+      const candLowerExt = candExt.toLowerCase();
+      if (!/^\.(jpe?g|png)$/.test(candLowerExt)) continue;
+      const candPath = path.join(dir, entry.name);
+      if (candPath === abs) continue;
+      const candStem = path.basename(entry.name, candExt);
+      const candStemLower = candStem.toLowerCase();
+
+      let matched = false;
+      if (ratioMatch) {
+        const prefix = stem.slice(0, ratioMatch.index).toLowerCase();
+        const sep = ratioMatch[1] || "";
+        const expectedPrefix = `${prefix}${sep.toLowerCase()}`;
+        if (candStemLower.startsWith(expectedPrefix)) {
+          const rest = candStemLower.slice(expectedPrefix.length);
+          if (/^4[x_-]3(?=$|[-_\s.])/.test(rest)) {
+            matched = true;
+          }
+        }
+      } else {
+        const stemLower = stem.toLowerCase();
+        matched =
+          candStemLower === `${stemLower}_4x3` ||
+          candStemLower === `${stemLower}-4x3` ||
+          candStemLower === `${stemLower}_share` ||
+          candStemLower === `${stemLower}-share`;
+      }
+
+      if (matched) {
+        candidates.push({
+          path: candPath,
+          name: entry.name,
+          sameExt: candLowerExt === lowerExt,
+        });
+      }
+    }
+
+    if (!candidates.length) return coverPath;
+    candidates.sort((a, b) => {
+      if (a.sameExt !== b.sameExt) return a.sameExt ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+    return candidates[0].path;
+  } catch (_) {
+    return coverPath;
+  }
+}
+
+/** 归一产物路径：按源路径+大小+mtime(+非默认目标尺寸) hash 命名，同一源图重试复用且不同比例不碰撞 */
+function tempCoverPath(
+  coverPath,
+  stat,
+  targetW = COVER_TARGET_WIDTH,
+  targetH = COVER_TARGET_HEIGHT
+) {
+  const sizeSuffix =
+    targetW !== COVER_TARGET_WIDTH || targetH !== COVER_TARGET_HEIGHT
+      ? `|${targetW}x${targetH}`
+      : "";
   const key = crypto
     .createHash("sha1")
-    .update(`${coverPath}|${stat.size}|${stat.mtimeMs}`)
+    .update(`${coverPath}|${stat.size}|${stat.mtimeMs}${sizeSuffix}`)
     .digest("hex")
     .slice(0, 16);
   return path.join(os.tmpdir(), `mm-cover-${key}.jpg`);
@@ -165,7 +244,7 @@ export async function normalizeCoverForUpload(coverPath, opts = {}) {
       return coverPath;
     }
 
-    const outPath = tempCoverPath(coverPath, stat);
+    const outPath = tempCoverPath(coverPath, stat, targetW, targetH);
     fs.writeFileSync(outPath, jpg);
     console.log(
       `[cover-compat] 封面已归一 ${srcW}×${srcH} → ${targetW}×${targetH} (jpg): ${outPath}`

@@ -685,7 +685,8 @@ export function publishHelpText() {
                             Valid values: none | ai_generated | fiction | marketing | personal_opinion | repost | self_made_no_repost
                             (self_made_no_repost is blbl-only). Default: none.
       --cover <path>    自定义封面图片路径（抖音/快手/视频号生效；竖封面 3:4 比例最佳，
-                            抖音横封面基于竖封面自动生成；视频号仅收 jpg/png）。
+                            抖音横封面基于竖封面自动生成；视频号仅收 jpg/png，横屏视频会自动同步设置 4:3 分享卡片
+                            ——同目录含 4x3 封面时优先匹配，否则由主封面归一生成）。
                             单文件模式传绝对路径；--dir 批量模式下全局覆盖 xlsx「封面」列，
                             未传时用 xlsx 每行的封面列（相对路径相对视频目录解析）
       --phone <id>      账号手机号（与 GUI 账号树一致，可与 partition 二选一）

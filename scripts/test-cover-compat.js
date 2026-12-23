@@ -81,12 +81,17 @@ async function main() {
   const {
     computeCenterCrop,
     normalizeCoverForUpload,
+    resolveSiblingShareCover,
     COVER_TARGET_WIDTH,
     COVER_TARGET_HEIGHT,
+    SHARE_COVER_TARGET_WIDTH,
+    SHARE_COVER_TARGET_HEIGHT,
   } = require(bundlePath);
 
   assert.strictEqual(COVER_TARGET_WIDTH, 1080);
   assert.strictEqual(COVER_TARGET_HEIGHT, 1440);
+  assert.strictEqual(SHARE_COVER_TARGET_WIDTH, 1440);
+  assert.strictEqual(SHARE_COVER_TARGET_HEIGHT, 1080);
 
   // ---- computeCenterCrop：居中裁切数学 ----
   // 横图 2000×1000：裁两侧留全高，crop 宽 = 1000*3/4 = 750，x 居中 625
@@ -210,6 +215,72 @@ async function main() {
     });
     assert.strictEqual(out9, out1, "同源图归一产物路径应稳定");
     console.log("stable temp path passed");
+
+    // 10) 4:3 分享卡片归一：1440×1080 透传，非 4:3 裁切且缓存路径与 3:4 隔离不碰撞
+    const exactShare = path.join(workDir, "exact_4x3.png");
+    fs.writeFileSync(exactShare, makeFileBuf(PNG_MAGIC));
+    const fakeShareExact = makeFakeNativeImage(1440, 1080);
+    const outShareExact = await normalizeCoverForUpload(exactShare, {
+      nativeImage: fakeShareExact,
+      width: SHARE_COVER_TARGET_WIDTH,
+      height: SHARE_COVER_TARGET_HEIGHT,
+    });
+    assert.strictEqual(outShareExact, exactShare, "1440×1080 png 应透传");
+
+    const outShareFromLandscape = await normalizeCoverForUpload(landscape, {
+      nativeImage: makeFakeNativeImage(2000, 1000),
+      width: SHARE_COVER_TARGET_WIDTH,
+      height: SHARE_COVER_TARGET_HEIGHT,
+    });
+    assert.notStrictEqual(
+      outShareFromLandscape,
+      out1,
+      "同一源图归一 3:4 与 4:3 必须产出不同临时路径，避免互相覆盖"
+    );
+    assert.strictEqual(
+      fs.readFileSync(outShareFromLandscape).toString(),
+      "fake-jpeg-1440x1080-q92"
+    );
+    created.push(outShareFromLandscape);
+    console.log("4:3 share normalize & cache isolation passed");
+
+    // 11) resolveSiblingShareCover 同目录 4:3 封面智能配对
+    const sibDir1 = path.join(workDir, "sib1");
+    fs.mkdirSync(sibDir1);
+    const s1v = path.join(sibDir1, "封面_3x4_1086x1448.png");
+    const s1h = path.join(sibDir1, "封面_4x3_1440x1080.png");
+    fs.writeFileSync(s1v, makeFileBuf(PNG_MAGIC));
+    fs.writeFileSync(s1h, makeFileBuf(PNG_MAGIC));
+    assert.strictEqual(resolveSiblingShareCover(s1v), s1h);
+
+    const sibDir2 = path.join(workDir, "sib2");
+    fs.mkdirSync(sibDir2);
+    const s2v = path.join(sibDir2, "封面-V15-v5-3x4.png");
+    const s2wrong = path.join(sibDir2, "封面-4x3.png");
+    const s2right = path.join(sibDir2, "封面-V15-v5-4x3.png");
+    fs.writeFileSync(s2v, makeFileBuf(PNG_MAGIC));
+    fs.writeFileSync(s2wrong, makeFileBuf(PNG_MAGIC));
+    fs.writeFileSync(s2right, makeFileBuf(PNG_MAGIC));
+    assert.strictEqual(
+      resolveSiblingShareCover(s2v),
+      s2right,
+      "带版本号前缀时不得误配旧版 封面-4x3.png"
+    );
+
+    const sibDir3 = path.join(workDir, "sib3");
+    fs.mkdirSync(sibDir3);
+    const s3v = path.join(sibDir3, "cover.png");
+    const s3h = path.join(sibDir3, "cover_4x3.png");
+    fs.writeFileSync(s3v, makeFileBuf(PNG_MAGIC));
+    fs.writeFileSync(s3h, makeFileBuf(PNG_MAGIC));
+    assert.strictEqual(resolveSiblingShareCover(s3v), s3h);
+
+    const sibDir4 = path.join(workDir, "sib4");
+    fs.mkdirSync(sibDir4);
+    const s4v = path.join(sibDir4, "only_3x4.png");
+    fs.writeFileSync(s4v, makeFileBuf(PNG_MAGIC));
+    assert.strictEqual(resolveSiblingShareCover(s4v), s4v, "无 4:3 兄弟图应回退原路径");
+    console.log("resolveSiblingShareCover passed");
   } finally {
     for (const f of created) {
       try {

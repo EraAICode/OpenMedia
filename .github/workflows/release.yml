@@ -151,21 +151,26 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
           VERSION="${VERSION}" node scripts/gen-release-notes.js
-          cat >> release-notes.md <<'EOF'
-
-## 安装说明
-
-### macOS（Apple Silicon / arm64）
-1. 下载 `OpenMedia-*-mac-arm64.dmg`，双击打开并将 **OpenMedia** 拖入 `应用程序`（Applications）目录。
-2. 当前安装包未进行 Apple 公证签名；若首次打开提示“已损坏”或“无法验证开发者”，请在终端执行：
-   ```bash
-   xattr -cr /Applications/OpenMedia.app
-   ```
-
-### Windows（x64）
-1. 下载 `OpenMedia-*-win-x64.exe`，双击按向导安装（安装器会自动将 CLI 目录写入当前用户 `PATH`）。
-2. 当前安装包未进行代码签名；若遇到 Windows SmartScreen 提示，点击「更多信息」→「仍要运行」。
-EOF
+          node -e '
+            const fs = require("fs");
+            const extra = [
+              "",
+              "## 安装说明",
+              "",
+              "### macOS（Apple Silicon / arm64）",
+              "1. 下载 `OpenMedia-*-mac-arm64.dmg`，双击打开并将 **OpenMedia** 拖入 `应用程序`（Applications）目录。",
+              "2. 当前安装包未进行 Apple 公证签名；若首次打开提示“已损坏”或“无法验证开发者”，请在终端执行：",
+              "   ```bash",
+              "   xattr -cr /Applications/OpenMedia.app",
+              "   ```",
+              "",
+              "### Windows（x64）",
+              "1. 下载 `OpenMedia-*-win-x64.exe`，双击按向导安装（安装器会自动将 CLI 目录写入当前用户 `PATH`）。",
+              "2. 当前安装包未进行代码签名；若遇到 Windows SmartScreen 提示，点击「更多信息」→「仍要运行」。",
+              ""
+            ].join("\n");
+            fs.appendFileSync("release-notes.md", extra, "utf8");
+          '
           cat release-notes.md
 
       - name: List release assets

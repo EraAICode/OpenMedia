@@ -65,7 +65,8 @@ jobs:
           path: build/OpenMedia-*-win-*.exe
 
   build-mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -118,6 +119,7 @@ jobs:
 
   publish-release:
     needs: [build-windows, build-mac]
+    if: ${{ !cancelled() && (needs.build-windows.result == 'success' || needs.build-mac.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

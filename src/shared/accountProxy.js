@@ -38,9 +38,8 @@ export function parseProxyUrl(rawUrl) {
     return { ok: false, error: "代理 URL 不能为空" };
   }
 
-  // 悟空代理等隧道服务商复制出来的「host|端口|账号|密码」格式（如
-  // 183.131.35.19|21203|f9hm4uc1|yk0yi9k），自动转换为 http 带认证代理 URL，
-  // 用户直接整段粘贴即可保存
+  // 支持「host|端口|账号|密码」四段竖线快捷格式（如 192.0.2.10|8080|user|pass），
+  // 自动转换为 http 带认证代理 URL，用户直接整段粘贴即可保存
   const pipeMatch = trimmed.match(
     /^([a-zA-Z0-9.-]+)\|(\d{1,5})\|([^|\s]+)\|([^|\s]+)$/
   );

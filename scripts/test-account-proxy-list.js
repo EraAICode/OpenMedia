@@ -131,36 +131,36 @@ assert.ok(unsupported.error.includes("不支持的代理协议"), unsupported.er
 
 console.log("socks5/http 解析回归: ok");
 
-// 回归：悟空代理复制的「host|端口|账号|密码」格式自动转换为 http 带认证代理
-const wukong = parseProxyUrl("183.131.35.19|21203|f9hm4uc1|yk0yi9k");
-assert.strictEqual(wukong.ok, true, "悟空格式应解析成功: " + JSON.stringify(wukong));
-assert.strictEqual(wukong.value.scheme, "http");
-assert.strictEqual(wukong.value.host, "183.131.35.19");
-assert.strictEqual(wukong.value.port, "21203");
-assert.strictEqual(wukong.value.username, "f9hm4uc1");
-assert.strictEqual(wukong.value.password, "yk0yi9k");
-assert.strictEqual(wukong.value.hasAuth, true);
+// 回归：通用「host|端口|账号|密码」四段竖线格式自动转换为 http 带认证代理
+const pipeProxy = parseProxyUrl("192.0.2.10|21203|demoUser|demoPass");
+assert.strictEqual(pipeProxy.ok, true, "四段竖线格式应解析成功: " + JSON.stringify(pipeProxy));
+assert.strictEqual(pipeProxy.value.scheme, "http");
+assert.strictEqual(pipeProxy.value.host, "192.0.2.10");
+assert.strictEqual(pipeProxy.value.port, "21203");
+assert.strictEqual(pipeProxy.value.username, "demoUser");
+assert.strictEqual(pipeProxy.value.password, "demoPass");
+assert.strictEqual(pipeProxy.value.hasAuth, true);
 assert.strictEqual(
-  wukong.value.url,
-  "http://f9hm4uc1:yk0yi9k@183.131.35.19:21203"
+  pipeProxy.value.url,
+  "http://demoUser:demoPass@192.0.2.10:21203"
 );
 assert.strictEqual(
-  wukong.value.proxyRules,
-  "http=183.131.35.19:21203;https=183.131.35.19:21203"
+  pipeProxy.value.proxyRules,
+  "http=192.0.2.10:21203;https=192.0.2.10:21203"
 );
 
-// 悟空格式带首尾空白/换行也应能解析
-const wukongSpaced = parseProxyUrl("  183.131.35.19|21203|f9hm4uc1|yk0yi9k\n");
-assert.strictEqual(wukongSpaced.ok, true);
-assert.strictEqual(wukongSpaced.value.host, "183.131.35.19");
+// 四段竖线格式带首尾空白/换行也应能解析
+const pipeSpaced = parseProxyUrl("  192.0.2.10|21203|demoUser|demoPass\n");
+assert.strictEqual(pipeSpaced.ok, true);
+assert.strictEqual(pipeSpaced.value.host, "192.0.2.10");
 
-// 域名形式的悟空格式同样支持
-const wukongDomain = parseProxyUrl("tunnel.wukongdaili.com|21203|u1|p1");
-assert.strictEqual(wukongDomain.ok, true);
-assert.strictEqual(wukongDomain.value.host, "tunnel.wukongdaili.com");
+// 域名形式的四段竖线格式同样支持
+const pipeDomain = parseProxyUrl("proxy.example.com|21203|u1|p1");
+assert.strictEqual(pipeDomain.ok, true);
+assert.strictEqual(pipeDomain.value.host, "proxy.example.com");
 
 // 非四段的竖线格式不应误判（比如普通 URL 里带竖线的场景）
 const notPipe = parseProxyUrl("http://host:1|2|3");
 assert.strictEqual(notPipe.ok, false);
 
-console.log("悟空代理格式回归: ok");
+console.log("四段竖线代理格式回归: ok");

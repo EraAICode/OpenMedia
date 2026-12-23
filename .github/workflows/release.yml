@@ -1,0 +1,194 @@
+name: Release macOS & Windows
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Target GitHub Release tag (leave blank to use v<package.json version>)"
+        required: false
+        default: ""
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.15.1"
+
+      - name: Ensure Yarn 1.x
+        shell: bash
+        run: |
+          if ! command -v yarn >/dev/null 2>&1; then
+            npm install -g yarn@1
+          fi
+          yarn --version
+
+      - name: Rewrite lockfile to official npm registry
+        shell: bash
+        run: |
+          node -e "const fs=require('fs'); fs.writeFileSync('yarn.lock', fs.readFileSync('yarn.lock','utf8').replaceAll('https://registry.npmmirror.com','https://registry.npmjs.org'));"
+
+      - name: Install dependencies
+        env:
+          ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+        run: yarn
+
+      - name: Build Windows NSIS installer (x64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+          ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+        run: yarn build
+
+      - name: Verify installer output
+        shell: bash
+        run: |
+          shopt -s nullglob
+          FILES=(build/OpenMedia-*-win-*.exe)
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "ERROR: No Windows .exe installer found in build/"
+            ls -la build/ || true
+            exit 1
+          fi
+          ls -lh "${FILES[@]}"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: build/OpenMedia-*-win-*.exe
+
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.15.1"
+
+      - name: Ensure Yarn 1.x
+        shell: bash
+        run: |
+          if ! command -v yarn >/dev/null 2>&1; then
+            npm install -g yarn@1
+          fi
+          yarn --version
+
+      - name: Rewrite lockfile to official npm registry
+        shell: bash
+        run: |
+          node -e "const fs=require('fs'); fs.writeFileSync('yarn.lock', fs.readFileSync('yarn.lock','utf8').replaceAll('https://registry.npmmirror.com','https://registry.npmjs.org'));"
+
+      - name: Install dependencies
+        env:
+          ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+        run: yarn
+
+      - name: Build macOS DMG (arm64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+          ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+        run: yarn build:mac:arm64
+
+      - name: Verify DMG output
+        shell: bash
+        run: |
+          shopt -s nullglob
+          FILES=(build/OpenMedia-*-mac-arm64.dmg)
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "ERROR: No macOS arm64 DMG found in build/"
+            ls -la build/ || true
+            exit 1
+          fi
+          ls -lh "${FILES[@]}"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: build/OpenMedia-*-mac-arm64.dmg
+
+  publish-release:
+    needs: [build-windows, build-mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          merge-multiple: true
+
+      - name: Resolve tag & generate release notes
+        id: meta
+        shell: bash
+        run: |
+          INPUT_TAG="${{ inputs.release_tag }}"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            VERSION=$(node -p "require('./package.json').version")
+            TAG="v${VERSION}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          VERSION="${VERSION}" node scripts/gen-release-notes.js
+          cat >> release-notes.md <<'EOF'
+
+## 安装说明
+
+### macOS（Apple Silicon / arm64）
+1. 下载 `OpenMedia-*-mac-arm64.dmg`，双击打开并将 **OpenMedia** 拖入 `应用程序`（Applications）目录。
+2. 当前安装包未进行 Apple 公证签名；若首次打开提示“已损坏”或“无法验证开发者”，请在终端执行：
+   ```bash
+   xattr -cr /Applications/OpenMedia.app
+   ```
+
+### Windows（x64）
+1. 下载 `OpenMedia-*-win-x64.exe`，双击按向导安装（安装器会自动将 CLI 目录写入当前用户 `PATH`）。
+2. 当前安装包未进行代码签名；若遇到 Windows SmartScreen 提示，点击「更多信息」→「仍要运行」。
+EOF
+          cat release-notes.md
+
+      - name: List release assets
+        shell: bash
+        run: ls -lh dist-release/
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          shopt -s nullglob
+          FILES=(dist-release/OpenMedia-*.dmg dist-release/OpenMedia-*.exe)
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "ERROR: No release assets found in dist-release/"
+            exit 1
+          fi
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists, updating notes and uploading assets..."
+            gh release edit "${TAG}" --title "OpenMedia ${TAG}" --notes-file release-notes.md
+            gh release upload "${TAG}" "${FILES[@]}" --clobber
+          else
+            echo "Creating Release ${TAG}..."
+            gh release create "${TAG}" "${FILES[@]}" --title "OpenMedia ${TAG}" --notes-file release-notes.md
+          fi

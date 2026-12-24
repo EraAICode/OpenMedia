@@ -421,7 +421,17 @@ export default {
         {
           field: "collection",
           required: "否",
-          desc: "合集名称（别名 mix，需先在平台建好同名合集）",
+          desc: "合集名称（别名 mix；抖音/快手/视频号/头条生效，需先在平台建好同名合集）",
+        },
+        {
+          field: "dyAutoChapter",
+          required: "否",
+          desc: "抖音专用：自动点击「视频章节 → 智能生成」（短视频不支持时自动跳过）",
+        },
+        {
+          field: "dyHotspot",
+          required: "否",
+          desc: "抖音专用：关联热点词，多词用逗号分隔，未命中自动跳过",
         },
         {
           field: "creativeStatement",

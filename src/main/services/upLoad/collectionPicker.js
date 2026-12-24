@@ -1,5 +1,5 @@
 /**
- * 通用「合集」选择器（快手 / 头条）：按可见文字定位，不依赖易变的类名。
+ * 通用「合集」选择器（抖音 / 快手 / 头条）：按可见文字定位，不依赖易变的类名。
  *
  * 流程：表单里找到合集入口（文字含「选择合集」，或标签为「合集」那一行里的可点元素）→ 点开 →
  * 在新出现的弹层（下拉 / popover / modal）里找文字等于合集名的最小可见元素 → 点击 →
@@ -16,12 +16,16 @@ async function evalStep(page, action, name, opts) {
       const visible = (el) => {
         const r = el.getBoundingClientRect();
         const cs = getComputedStyle(el);
-        return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
+        if (!(r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none")) return false;
+        for (let cur = el; cur; cur = cur.parentElement) {
+          if (String(cur.className || "").includes("animate-hide")) return false;
+        }
+        return true;
       };
-      // 合集那一行：label 文本恰为「合集」的元素向上找含可点控件的祖先
+      // 合集那一行：label 文本恰为「合集」或「添加合集」等的元素向上找含可点控件的祖先
       const findRow = () => {
         const labels = [...document.querySelectorAll("span,div,label,p")].filter(
-          (el) => visible(el) && el.children.length <= 1 && /^(加入|添加到|选择)?合集$/.test(norm(el.textContent))
+          (el) => visible(el) && el.children.length <= 1 && /^(加入|添加到|添加|选择)?合集$/.test(norm(el.textContent))
         );
         for (const lb of labels) {
           let p = lb.parentElement;
@@ -71,10 +75,10 @@ async function evalStep(page, action, name, opts) {
           (el) => visible(el) && norm(el.textContent) === want && !(row && row.contains(el) && !el.closest("[class*=option],[class*=dropdown],[class*=popover],[class*=popper],[class*=item],li,[role=option]"))
         );
         if (!cands.length) {
-          // 选项可能带数量/前缀（如「落地怎么做 3个作品」）：退而取包含合集名的短文本
+          // 选项可能带数量/前缀（如「落地怎么做 3个作品」「AI工具实操 共14个作品」）：退而取包含合集名的短文本
           cands = [...document.querySelectorAll("li,div,span,p,label")].filter((el) => {
             const t = norm(el.textContent);
-            return visible(el) && t.includes(want) && t.length <= want.length + 12 && !(row && row.contains(el) && !el.closest("[class*=option],[class*=dropdown],[class*=popover],[class*=popper],[class*=item],li,[role=option]"));
+            return visible(el) && t.includes(want) && t.length <= want.length + 16 && !(row && row.contains(el) && !el.closest("[class*=option],[class*=dropdown],[class*=popover],[class*=popper],[class*=item],li,[role=option]"));
           });
         }
         if (!cands.length) {

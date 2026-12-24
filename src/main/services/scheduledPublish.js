@@ -141,6 +141,9 @@ export function buildTaskPayloadFromRecord(record) {
       coverPath: record.coverPath || "",
       // 快手禁下载红线参数：定时触发时从记录字段回传（GUI 勾选/CLI --no-download 落档）
       noDownload: record.noDownload === true,
+      collection: record.collection || "",
+      dyAutoChapter: record.dyAutoChapter === true,
+      dyHotspot: record.dyHotspot || "",
     },
     textOtherName: record.textOtherName || "",
     selectedFile: record.selectedFile || path.basename(record.filePath || ""),

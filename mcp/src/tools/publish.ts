@@ -73,6 +73,21 @@ export const publishVideoTool: Tool = {
         description:
           "Kuaishou (ks) only: uncheck 允许下载此作品 (disallow downloads for this work) and verify the final checkbox state before submitting; the publish aborts if it cannot be confirmed. Ignored on other platforms.",
       },
+      collection: {
+        type: "string",
+        description:
+          "Optional collection / mix name (合集名称) for Douyin (dy), Kuaishou (ks), Shipinhao (sph), or Toutiao (tt). The collection must already exist on the platform.",
+      },
+      dyAutoChapter: {
+        type: "boolean",
+        description:
+          "Douyin (dy) only: click 视频章节 → 智能生成 automatically. Skips cleanly on unsupported short videos (<60s). Ignored on other platforms.",
+      },
+      dyHotspot: {
+        type: "string",
+        description:
+          "Douyin (dy) only: hotspot search keyword or comma-separated fallback keywords (关联热点). Clears and skips cleanly if no match is found. Ignored on other platforms.",
+      },
       creativeStatement: {
         type: "string",
         description:
@@ -139,6 +154,11 @@ export async function handlePublishVideo(
   const show = args.show;
   const draft = args.draft;
   const noDownload = args.noDownload === true;
+  const collection =
+    args.collection == null ? "" : String(args.collection).trim();
+  const dyAutoChapter = args.dyAutoChapter === true;
+  const dyHotspot =
+    args.dyHotspot == null ? "" : String(args.dyHotspot).trim();
   const creativeStatement =
     args.creativeStatement == null ? "" : String(args.creativeStatement).trim();
   const cover = args.cover == null ? "" : String(args.cover).trim();
@@ -224,6 +244,9 @@ export async function handlePublishVideo(
     ...(show ? ["--show"] : []),
     ...(draft ? ["--draft"] : []),
     ...(noDownload ? ["--no-download"] : []),
+    ...(collection ? ["--collection", collection] : []),
+    ...(String(platform) === "dy" && dyAutoChapter ? ["--dy-auto-chapter"] : []),
+    ...(String(platform) === "dy" && dyHotspot ? ["--dy-hotspot", dyHotspot] : []),
     ...(creativeStatement ? ["--creative-statement", creativeStatement] : []),
     ...(cover ? ["--cover", cover] : []),
     ...sphLinkArgs,

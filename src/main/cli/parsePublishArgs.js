@@ -50,6 +50,8 @@ export function parsePublishArgs(subArgv) {
     creativeStatement: null,
     draft: false,
     noDownload: false,
+    dyAutoChapter: false,
+    dyHotspot: "",
     sphLinkType: null,
     sphLinkValue: null,
     publishOptions: {},
@@ -78,7 +80,7 @@ export function parsePublishArgs(subArgv) {
     } else if (a === "--short-title") {
       out.shortTitle = args[++i] || "";
     } else if (a === "--collection" || a === "--mix") {
-      // 合集名称（快手 / 视频号 / 头条按名称在发布页选择；合集需事先在平台建好）
+      // 合集名称（抖音 / 快手 / 视频号 / 头条按名称在发布页选择；合集需事先在平台建好）
       out.collection = String(args[++i] || "").trim();
     } else if (a === "--name" || a === "--book-name") {
       out.bookName = args[++i];
@@ -104,6 +106,12 @@ export function parsePublishArgs(subArgv) {
       out.draft = true;
     } else if (a === "--no-download") {
       out.noDownload = true;
+    } else if (a === "--dy-auto-chapter" || a === "--auto-chapter") {
+      // 抖音专用：自动触发视频章节「智能生成」（短视频不支持时自动跳过）
+      out.dyAutoChapter = true;
+    } else if (a === "--dy-hotspot" || a === "--hotspot") {
+      // 抖音专用：关联热点词（多候选词用逗号分隔，未命中时跳过）
+      out.dyHotspot = String(args[++i] || "").trim();
     } else if (a === "--sph-link-type") {
       out.sphLinkType = args[++i];
     } else if (a === "--sph-link-value") {
@@ -208,6 +216,12 @@ export function parsePublishArgs(subArgv) {
   } else {
     out.sphLinkType = null;
     out.sphLinkValue = null;
+  }
+
+  // 抖音专属扩展参数：误传给其他平台时直接忽略。
+  if (out.platform !== "抖音") {
+    out.dyAutoChapter = false;
+    out.dyHotspot = "";
   }
 
   if (out.images && (out.file || out.dir)) {
@@ -410,6 +424,37 @@ export function publishBodyToArgv(body) {
   if (body.draft === true) argv.push("--draft");
   if (body.noDownload === true || body["no-download"] === true)
     argv.push("--no-download");
+  const dyOpts =
+    body.platformOptions &&
+    body.platformOptions.dy &&
+    typeof body.platformOptions.dy === "object"
+      ? body.platformOptions.dy
+      : null;
+  if (
+    body.dyAutoChapter === true ||
+    body["dy-auto-chapter"] === true ||
+    body.autoChapter === true ||
+    body["auto-chapter"] === true ||
+    (dyOpts && dyOpts.autoChapter === true)
+  ) {
+    argv.push("--dy-auto-chapter");
+  }
+  let dyHotspotRaw = pickBodyValue(body, [
+    "dyHotspot",
+    "dy-hotspot",
+    "hotspot",
+  ]);
+  if (dyHotspotRaw == null && dyOpts && dyOpts.hotspot != null) {
+    dyHotspotRaw = Array.isArray(dyOpts.hotspot)
+      ? dyOpts.hotspot
+          .map((item) => String(item || "").trim())
+          .filter(Boolean)
+          .join(",")
+      : String(dyOpts.hotspot).trim();
+  }
+  if (dyHotspotRaw != null && String(dyHotspotRaw).trim() !== "") {
+    argv.push("--dy-hotspot", String(dyHotspotRaw).trim());
+  }
 
   return argv;
 }
@@ -456,6 +501,13 @@ const SHARED_PUBLISH_BODY_KEYS = [
   "draft",
   "noDownload",
   "no-download",
+  "dyAutoChapter",
+  "dy-auto-chapter",
+  "autoChapter",
+  "auto-chapter",
+  "dyHotspot",
+  "dy-hotspot",
+  "hotspot",
   "platformOptions",
   "sphLink",
   "sphProductId",
@@ -693,7 +745,7 @@ export function publishHelpText() {
       --partition <p>   完整 session partition，如 persist:13800138000抖音
   -t, --title <text>    视频标题（必填）→ data.title
       --description <text> 视频简介或正文 → data.description
-      --collection <名称> 合集名称（快手/视频号/头条），需先在平台建好同名合集
+      --collection <名称> 合集名称（抖音/快手/视频号/头条），需先在平台建好同名合集
       --short-title <text> 视频号短标题 → data.shortTitle，建议 6～16 字
       --name <n>        名称 / 任务记录名 → bookName；默认与视频文件名（无扩展名）一致
       --book-name <n>   同 --name
@@ -711,6 +763,8 @@ export function publishHelpText() {
                             里开启了「默认发布到草稿」，即使不加该参数也会自动走草稿。
       --no-download     快手专用：取消勾选「允许下载此作品」并校验终态（其它平台忽略；
                             取消未确认会中止发布，宁可不发不可漏禁下载红线）
+      --dy-auto-chapter 抖音专用：自动点击「视频章节 → 智能生成」（短视频不支持时自动跳过；其它平台忽略）
+      --dy-hotspot <词> 抖音专用：关联热点词，多候选词用逗号分隔，按顺序搜索命中即选、未命中跳过（其它平台忽略）
       --sph-product-id <id>   视频号商品上架（快捷参数，等价于 product + 商品编号）
       --sph-drama-id <name>   视频号挂载小程序短剧。值为短剧「名称」而非编号（发布页按名称搜索），
                                 如 --sph-drama-id 泳陷错恋；传数字编号会搜不到。

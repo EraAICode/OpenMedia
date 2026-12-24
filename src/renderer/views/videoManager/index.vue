@@ -656,6 +656,9 @@ export default {
           creativeStatement: sample.creativeStatement,
           coverPath: sample.coverPath || "",
           noDownload: sample.noDownload === true,
+          collection: sample.collection || "",
+          dyAutoChapter: sample.dyAutoChapter === true,
+          dyHotspot: sample.dyHotspot || "",
         },
         records: normalizedDetails.map(({ record, metadata }) => ({
           id: record.id,

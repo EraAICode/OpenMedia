@@ -219,6 +219,27 @@
             >禁止下载此作品（仅快手生效：取消勾选「允许下载此作品」并校验终态，未确认会中止发布）</el-checkbox
           >
         </el-form-item>
+        <el-form-item label="合集名称">
+          <el-input
+            v-model="form.collection"
+            size="small"
+            clearable
+            placeholder="选填，如 AI工具实操（抖音/快手/视频号/头条生效，需先在平台建好）"
+          />
+        </el-form-item>
+        <el-form-item label="抖音视频章节">
+          <el-checkbox v-model="form.dyAutoChapter"
+            >自动生成视频章节（仅抖音生效，短视频不支持时自动跳过）</el-checkbox
+          >
+        </el-form-item>
+        <el-form-item label="抖音关联热点">
+          <el-input
+            v-model="form.dyHotspot"
+            size="small"
+            clearable
+            placeholder="选填，热点词，多词用逗号分隔，未命中自动跳过（仅抖音生效）"
+          />
+        </el-form-item>
       </el-form>
 
       <el-divider content-position="left">账号平台选择</el-divider>
@@ -801,6 +822,9 @@ export default {
         // 自定义封面图片绝对路径（发布第一步选图；重发时从历史记录带入）
         coverPath: "",
         noDownload: false,
+        collection: "",
+        dyAutoChapter: false,
+        dyHotspot: "",
       },
       thisShow: false,
       closeWindow: true,
@@ -1045,6 +1069,9 @@ export default {
         shortTitle: "",
         coverPath: "",
         noDownload: false,
+        collection: "",
+        dyAutoChapter: false,
+        dyHotspot: "",
       };
       this.thisShow = false;
       this.closeWindow = true;
@@ -1090,6 +1117,9 @@ export default {
         shortTitle: (form.shortTitle || form.bt2Filled || "").trim(),
         coverPath: (form.coverPath || "").trim(),
         noDownload: form.noDownload === true,
+        collection: (form.collection || "").trim(),
+        dyAutoChapter: form.dyAutoChapter === true,
+        dyHotspot: (form.dyHotspot || "").trim(),
       };
       this.bqTags = parseBqToTags(form.tags || form.bq);
       this.resetPlatformStatementState();
@@ -1205,6 +1235,9 @@ export default {
           bq: formatBqFromTags(this.bqTags),
           coverPath: (this.form.coverPath || "").trim(),
           noDownload: this.form.noDownload === true,
+          collection: (this.form.collection || "").trim(),
+          dyAutoChapter: this.form.dyAutoChapter === true,
+          dyHotspot: (this.form.dyHotspot || "").trim(),
         },
       };
     },
@@ -1823,6 +1856,9 @@ export default {
       this.republishContext = null;
       this.republishTextOtherName = "";
       this.form.noDownload = false;
+      this.form.collection = "";
+      this.form.dyAutoChapter = false;
+      this.form.dyHotspot = "";
       this.dirBatchFiles = [];
       this.attrsVisible = false;
     },
@@ -2069,6 +2105,9 @@ export default {
                 bq: video.data.bq,
                 creativeStatement: video.data.creativeStatement,
                 noDownload: video.data.noDownload === true,
+                collection: video.data.collection || "",
+                dyAutoChapter: video.data.dyAutoChapter === true,
+                dyHotspot: video.data.dyHotspot || "",
                 publishOptions: video.publishOptions,
                 coverPath: video.data.coverPath || "",
                 filePath: this.localFilePath,
@@ -2154,6 +2193,9 @@ export default {
               bq: video.data.bq,
               creativeStatement: video.data.creativeStatement,
               noDownload: video.data.noDownload === true,
+              collection: video.data.collection || "",
+              dyAutoChapter: video.data.dyAutoChapter === true,
+              dyHotspot: video.data.dyHotspot || "",
               publishOptions: video.publishOptions,
               coverPath: video.data.coverPath || "",
               filePath: this.localFilePath,
@@ -2191,6 +2233,9 @@ export default {
               bq: video.data.bq,
               creativeStatement: video.data.creativeStatement,
               noDownload: video.data.noDownload === true,
+              collection: video.data.collection || "",
+              dyAutoChapter: video.data.dyAutoChapter === true,
+              dyHotspot: video.data.dyHotspot || "",
               publishOptions: video.publishOptions,
               coverPath: video.data.coverPath || "",
               filePath: this.localFilePath,
@@ -2558,6 +2603,9 @@ export default {
                   creativeStatement,
                   coverPath: fileRow.coverResolved || "",
                   noDownload: this.form.noDownload === true,
+                  collection: (this.form.collection || "").trim(),
+                  dyAutoChapter: this.form.dyAutoChapter === true,
+                  dyHotspot: (this.form.dyHotspot || "").trim(),
                   filePath,
                   useragent: this.ptConfig[p.pt].useragent,
                   phone: p.phone,
@@ -2611,6 +2659,9 @@ export default {
               creativeStatement,
               coverPath: fileRow.coverResolved || "",
               noDownload: this.form.noDownload === true,
+              collection: (this.form.collection || "").trim(),
+              dyAutoChapter: this.form.dyAutoChapter === true,
+              dyHotspot: (this.form.dyHotspot || "").trim(),
             },
             textOtherName,
             selectedFile,
@@ -2648,6 +2699,9 @@ export default {
               creativeStatement,
               coverPath: fileRow.coverResolved || "",
               noDownload: this.form.noDownload === true,
+              collection: (this.form.collection || "").trim(),
+              dyAutoChapter: this.form.dyAutoChapter === true,
+              dyHotspot: (this.form.dyHotspot || "").trim(),
               filePath,
               useragent: this.ptConfig[p.pt].useragent,
               phone: p.phone,

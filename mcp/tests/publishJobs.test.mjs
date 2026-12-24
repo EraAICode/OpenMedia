@@ -162,3 +162,57 @@ test('unknown jobId points the agent at list_history instead of republishing', a
     srv.close();
   }
 });
+
+test('publish_video forwards collection, dyAutoChapter, and dyHotspot only for dy', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'mm-dy-extras-'));
+  const argvLog = path.join(dir, 'argv.json');
+  const bin = path.join(dir, 'capture-openmedia');
+  await writeFile(
+    bin,
+    `#!/usr/bin/env node
+const fs = require('fs');
+const prev = fs.existsSync(${JSON.stringify(argvLog)}) ? JSON.parse(fs.readFileSync(${JSON.stringify(argvLog)}, 'utf8')) : [];
+prev.push(process.argv.slice(2));
+fs.writeFileSync(${JSON.stringify(argvLog)}, JSON.stringify(prev));
+console.log(JSON.stringify({ resultStatus: 'success', message: '上传成功' }));
+process.exit(0);
+`,
+    'utf8'
+  );
+  await chmod(bin, 0o755);
+  const srv = startServer({ OPENMEDIA_BIN: bin, OPENMEDIA_INLINE_WAIT_MS: '5000' });
+  try {
+    await srv.init();
+    await srv.call('publish_video', {
+      platform: 'dy',
+      phone: '13800138000',
+      file: '/tmp/v.mp4',
+      title: 'dy-extras',
+      collection: 'AI工具实操',
+      dyAutoChapter: true,
+      dyHotspot: 'LM Studio,AI抖音求真',
+    });
+    await srv.call('publish_video', {
+      platform: 'ks',
+      phone: '13800138000',
+      file: '/tmp/v.mp4',
+      title: 'ks-extras',
+      collection: 'AI工具实操',
+      dyAutoChapter: true,
+      dyHotspot: 'AI抖音求真',
+    });
+    const calls = JSON.parse(await readFile(argvLog, 'utf8'));
+    assert.equal(calls.length, 2);
+    assert.ok(calls[0].includes('--collection'));
+    assert.equal(calls[0][calls[0].indexOf('--collection') + 1], 'AI工具实操');
+    assert.ok(calls[0].includes('--dy-auto-chapter'));
+    assert.ok(calls[0].includes('--dy-hotspot'));
+    assert.equal(calls[0][calls[0].indexOf('--dy-hotspot') + 1], 'LM Studio,AI抖音求真');
+    assert.ok(calls[1].includes('--collection'));
+    assert.ok(!calls[1].includes('--dy-auto-chapter'));
+    assert.ok(!calls[1].includes('--dy-hotspot'));
+  } finally {
+    srv.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

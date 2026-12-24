@@ -659,6 +659,8 @@ export default {
           collection: sample.collection || "",
           dyAutoChapter: sample.dyAutoChapter === true,
           dyHotspot: sample.dyHotspot || "",
+          blblTopic: sample.blblTopic || "",
+          blblZone: sample.blblZone || "",
         },
         records: normalizedDetails.map(({ record, metadata }) => ({
           id: record.id,

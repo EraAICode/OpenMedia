@@ -240,6 +240,22 @@
             placeholder="选填，热点词，多词用逗号分隔，未命中自动跳过（仅抖音生效）"
           />
         </el-form-item>
+        <el-form-item label="B站参与话题">
+          <el-input
+            v-model="form.blblTopic"
+            size="small"
+            clearable
+            placeholder="选填，话题词，多词用逗号分隔，优先页内推荐、未命中跳过（仅B站生效）"
+          />
+        </el-form-item>
+        <el-form-item label="B站分区">
+          <el-input
+            v-model="form.blblZone"
+            size="small"
+            clearable
+            placeholder="选填，默认人工智能（如 科技数码 / 知识，仅B站生效）"
+          />
+        </el-form-item>
       </el-form>
 
       <el-divider content-position="left">账号平台选择</el-divider>
@@ -825,6 +841,8 @@ export default {
         collection: "",
         dyAutoChapter: false,
         dyHotspot: "",
+        blblTopic: "",
+        blblZone: "",
       },
       thisShow: false,
       closeWindow: true,
@@ -1072,6 +1090,8 @@ export default {
         collection: "",
         dyAutoChapter: false,
         dyHotspot: "",
+        blblTopic: "",
+        blblZone: "",
       };
       this.thisShow = false;
       this.closeWindow = true;
@@ -1120,6 +1140,8 @@ export default {
         collection: (form.collection || "").trim(),
         dyAutoChapter: form.dyAutoChapter === true,
         dyHotspot: (form.dyHotspot || "").trim(),
+        blblTopic: (form.blblTopic || "").trim(),
+        blblZone: (form.blblZone || "").trim(),
       };
       this.bqTags = parseBqToTags(form.tags || form.bq);
       this.resetPlatformStatementState();
@@ -1238,6 +1260,8 @@ export default {
           collection: (this.form.collection || "").trim(),
           dyAutoChapter: this.form.dyAutoChapter === true,
           dyHotspot: (this.form.dyHotspot || "").trim(),
+          blblTopic: (this.form.blblTopic || "").trim(),
+          blblZone: (this.form.blblZone || "").trim(),
         },
       };
     },
@@ -1859,6 +1883,8 @@ export default {
       this.form.collection = "";
       this.form.dyAutoChapter = false;
       this.form.dyHotspot = "";
+      this.form.blblTopic = "";
+      this.form.blblZone = "";
       this.dirBatchFiles = [];
       this.attrsVisible = false;
     },
@@ -2108,6 +2134,8 @@ export default {
                 collection: video.data.collection || "",
                 dyAutoChapter: video.data.dyAutoChapter === true,
                 dyHotspot: video.data.dyHotspot || "",
+                blblTopic: video.data.blblTopic || "",
+                blblZone: video.data.blblZone || "",
                 publishOptions: video.publishOptions,
                 coverPath: video.data.coverPath || "",
                 filePath: this.localFilePath,
@@ -2196,6 +2224,8 @@ export default {
               collection: video.data.collection || "",
               dyAutoChapter: video.data.dyAutoChapter === true,
               dyHotspot: video.data.dyHotspot || "",
+              blblTopic: video.data.blblTopic || "",
+              blblZone: video.data.blblZone || "",
               publishOptions: video.publishOptions,
               coverPath: video.data.coverPath || "",
               filePath: this.localFilePath,
@@ -2236,6 +2266,8 @@ export default {
               collection: video.data.collection || "",
               dyAutoChapter: video.data.dyAutoChapter === true,
               dyHotspot: video.data.dyHotspot || "",
+              blblTopic: video.data.blblTopic || "",
+              blblZone: video.data.blblZone || "",
               publishOptions: video.publishOptions,
               coverPath: video.data.coverPath || "",
               filePath: this.localFilePath,
@@ -2606,6 +2638,8 @@ export default {
                   collection: (this.form.collection || "").trim(),
                   dyAutoChapter: this.form.dyAutoChapter === true,
                   dyHotspot: (this.form.dyHotspot || "").trim(),
+                  blblTopic: (this.form.blblTopic || "").trim(),
+                  blblZone: (this.form.blblZone || "").trim(),
                   filePath,
                   useragent: this.ptConfig[p.pt].useragent,
                   phone: p.phone,
@@ -2662,6 +2696,8 @@ export default {
               collection: (this.form.collection || "").trim(),
               dyAutoChapter: this.form.dyAutoChapter === true,
               dyHotspot: (this.form.dyHotspot || "").trim(),
+              blblTopic: (this.form.blblTopic || "").trim(),
+              blblZone: (this.form.blblZone || "").trim(),
             },
             textOtherName,
             selectedFile,
@@ -2702,6 +2738,8 @@ export default {
               collection: (this.form.collection || "").trim(),
               dyAutoChapter: this.form.dyAutoChapter === true,
               dyHotspot: (this.form.dyHotspot || "").trim(),
+              blblTopic: (this.form.blblTopic || "").trim(),
+              blblZone: (this.form.blblZone || "").trim(),
               filePath,
               useragent: this.ptConfig[p.pt].useragent,
               phone: p.phone,

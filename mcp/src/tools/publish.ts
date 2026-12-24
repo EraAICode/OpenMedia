@@ -88,6 +88,16 @@ export const publishVideoTool: Tool = {
         description:
           "Douyin (dy) only: hotspot search keyword or comma-separated fallback keywords (关联热点). Clears and skips cleanly if no match is found. Ignored on other platforms.",
       },
+      blblTopic: {
+        type: "string",
+        description:
+          "Bilibili (blbl) only: topic name or comma-separated fallback candidates (参与话题). Tries inline recommended topics first, then strict search dialog matching. Ignored on other platforms.",
+      },
+      blblZone: {
+        type: "string",
+        description:
+          "Bilibili (blbl) only: partition/zone override (e.g. 人工智能, 科技数码, 知识). Ignored on other platforms.",
+      },
       creativeStatement: {
         type: "string",
         description:
@@ -159,6 +169,10 @@ export async function handlePublishVideo(
   const dyAutoChapter = args.dyAutoChapter === true;
   const dyHotspot =
     args.dyHotspot == null ? "" : String(args.dyHotspot).trim();
+  const blblTopic =
+    args.blblTopic == null ? "" : String(args.blblTopic).trim();
+  const blblZone =
+    args.blblZone == null ? "" : String(args.blblZone).trim();
   const creativeStatement =
     args.creativeStatement == null ? "" : String(args.creativeStatement).trim();
   const cover = args.cover == null ? "" : String(args.cover).trim();
@@ -247,6 +261,8 @@ export async function handlePublishVideo(
     ...(collection ? ["--collection", collection] : []),
     ...(String(platform) === "dy" && dyAutoChapter ? ["--dy-auto-chapter"] : []),
     ...(String(platform) === "dy" && dyHotspot ? ["--dy-hotspot", dyHotspot] : []),
+    ...(String(platform) === "blbl" && blblTopic ? ["--blbl-topic", blblTopic] : []),
+    ...(String(platform) === "blbl" && blblZone ? ["--blbl-zone", blblZone] : []),
     ...(creativeStatement ? ["--creative-statement", creativeStatement] : []),
     ...(cover ? ["--cover", cover] : []),
     ...sphLinkArgs,

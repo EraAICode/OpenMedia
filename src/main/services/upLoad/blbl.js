@@ -17,6 +17,7 @@ import {
   buildPlatformVideoText,
   normalizeVideoTags,
 } from "../../../shared/videoMetadata.js";
+import { selectBlblTopic, trySelectBlblCollection } from "./blblExtras.js";
 
 async function waitForBlblAutoCover(page) {
   await pollPageUntil(
@@ -285,9 +286,11 @@ export default async function (page, data, window, event) {
     await page.waitForSelector(".human-type-list", {
       timeout: WAIT_SELECTOR_APPEAR_MS,
     });
-    // 分区：默认「人工智能」，可用 publishOptions.blbl.zone 覆盖；找不到时依次退到科技数码、知识
+    // 分区：优先 data.data.blblZone / publishOptions.blbl.zone，默认「人工智能」，依次退到科技数码、知识
     const opts = (data.publishOptions && data.publishOptions.blbl) || {};
-    const zones = [opts.zone, ...BLBL_DEFAULT_ZONES].filter(Boolean);
+    const customZone =
+      (data.data && data.data.blblZone) || opts.zone || "";
+    const zones = [customZone, ...BLBL_DEFAULT_ZONES].filter(Boolean);
     let picked = "";
     for (const z of zones) {
       const el = await page.$(`.human-type-list div[title="${z}"]`);
@@ -375,6 +378,21 @@ export default async function (page, data, window, event) {
 
   await handleBlblCover(page, data.data && data.data.coverPath);
 
+  // 参与话题（可选）：选中后 B 站会自动将其插入标签列表第一位，下文 clearBlblTagsExcept 须保留该词
+  let blblTopicResult = null;
+  if (data.data && data.data.blblTopic) {
+    blblTopicResult = await selectBlblTopic(page, data.data.blblTopic);
+  }
+
+  // 加入合集（可选）：若账号未达 Lv2 未开通则自动识别提示并跳过，不阻断发布
+  let blblCollectionResult = null;
+  if (data.data && data.data.collection) {
+    blblCollectionResult = await trySelectBlblCollection(
+      page,
+      data.data.collection
+    );
+  }
+
   try {
     await page.waitForTimeout(500);
     // 点击一下空白的区域
@@ -389,8 +407,14 @@ export default async function (page, data, window, event) {
     // B 站在视频上传完成后会用文件名自动回填标题，可能覆盖前面输入的标题（如变成「最终版」）。
     // 提交前回读标题，不一致就重新输入，最多 3 次；仍不一致则不提交。
     await ensureBlblTitle(page, text.title);
-    // 提交前再清一次：不在本次标签列表里的一律去掉
-    await clearBlblTagsExcept(page, normalizeVideoTags(data.data.tags));
+    // 提交前再清一次：保留本次标签 + 已选中的参与话题（防止误删话题关联标签）
+    const keepTags = [
+      ...normalizeVideoTags(data.data.tags),
+      ...(blblTopicResult && blblTopicResult.chosen
+        ? [blblTopicResult.chosen]
+        : []),
+    ];
+    await clearBlblTagsExcept(page, keepTags);
     // 「立即投稿」灰着（多半是封面没设上）时点了也没用，直接报明确原因，不再报「地址未变化」
     if (!isDraftMode) {
       const block = await page.evaluate(() => {
@@ -420,6 +444,10 @@ export default async function (page, data, window, event) {
       urlBefore,
       isDraftMode,
       successMessage: isDraftMode ? "保存草稿成功" : "上传成功",
+      extraPayload: {
+        ...(blblTopicResult ? { blblTopicResult } : {}),
+        ...(blblCollectionResult ? { blblCollectionResult } : {}),
+      },
     });
   } catch (e) {
     // 失败瞬间截图留证（登录过期 / 风控弹窗 / 元素改版都能一眼看出）

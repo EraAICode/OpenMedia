@@ -144,6 +144,8 @@ export function buildTaskPayloadFromRecord(record) {
       collection: record.collection || "",
       dyAutoChapter: record.dyAutoChapter === true,
       dyHotspot: record.dyHotspot || "",
+      blblTopic: record.blblTopic || "",
+      blblZone: record.blblZone || "",
     },
     textOtherName: record.textOtherName || "",
     selectedFile: record.selectedFile || path.basename(record.filePath || ""),

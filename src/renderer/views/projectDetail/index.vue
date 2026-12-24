@@ -434,6 +434,16 @@ export default {
           desc: "抖音专用：关联热点词，多词用逗号分隔，未命中自动跳过",
         },
         {
+          field: "blblTopic",
+          required: "否",
+          desc: "B 站专用：参与话题词，多词用逗号分隔，优先页内推荐、其次弹窗精准搜索",
+        },
+        {
+          field: "blblZone",
+          required: "否",
+          desc: "B 站专用：分区名称覆盖（如 人工智能 / 科技数码 / 知识）",
+        },
+        {
           field: "creativeStatement",
           required: "否",
           desc: "创作声明（如 ai_generated / fiction / personal_opinion 等；支持 creativeStatements 按平台覆盖）",

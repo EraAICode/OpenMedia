@@ -234,6 +234,8 @@ async function runSingleFilePublishInner(
       collection: v.collection || "",
       dyAutoChapter: v.dyAutoChapter === true,
       dyHotspot: v.dyHotspot || "",
+      blblTopic: v.blblTopic || "",
+      blblZone: v.blblZone || "",
       ...(images ? { images, music: String(v.music || "").trim() } : {}),
     },
     url: images ? cfg.imageUpload : cfg.upload,
@@ -275,6 +277,8 @@ async function runSingleFilePublishInner(
     collection: v.collection || "",
     dyAutoChapter: v.dyAutoChapter === true,
     dyHotspot: v.dyHotspot || "",
+    blblTopic: v.blblTopic || "",
+    blblZone: v.blblZone || "",
     filePath:
       v.publishAt && isRemotePublishFile(sourceFile)
         ? sourceFile

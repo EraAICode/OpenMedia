@@ -52,6 +52,8 @@ export function parsePublishArgs(subArgv) {
     noDownload: false,
     dyAutoChapter: false,
     dyHotspot: "",
+    blblTopic: "",
+    blblZone: "",
     sphLinkType: null,
     sphLinkValue: null,
     publishOptions: {},
@@ -112,6 +114,12 @@ export function parsePublishArgs(subArgv) {
     } else if (a === "--dy-hotspot" || a === "--hotspot") {
       // 抖音专用：关联热点词（多候选词用逗号分隔，未命中时跳过）
       out.dyHotspot = String(args[++i] || "").trim();
+    } else if (a === "--blbl-topic" || a === "--topic") {
+      // B 站专用：参与话题（多候选词用逗号分隔，页内快选+弹窗精准搜索）
+      out.blblTopic = String(args[++i] || "").trim();
+    } else if (a === "--blbl-zone") {
+      // B 站专用：分区名称（如 人工智能 / 科技数码 / 知识）
+      out.blblZone = String(args[++i] || "").trim();
     } else if (a === "--sph-link-type") {
       out.sphLinkType = args[++i];
     } else if (a === "--sph-link-value") {
@@ -222,6 +230,12 @@ export function parsePublishArgs(subArgv) {
   if (out.platform !== "抖音") {
     out.dyAutoChapter = false;
     out.dyHotspot = "";
+  }
+
+  // B 站专属扩展参数：误传给其他平台时直接忽略。
+  if (out.platform !== "哔哩哔哩") {
+    out.blblTopic = "";
+    out.blblZone = "";
   }
 
   if (out.images && (out.file || out.dir)) {
@@ -455,6 +469,35 @@ export function publishBodyToArgv(body) {
   if (dyHotspotRaw != null && String(dyHotspotRaw).trim() !== "") {
     argv.push("--dy-hotspot", String(dyHotspotRaw).trim());
   }
+  const blblOpts =
+    body.platformOptions &&
+    body.platformOptions.blbl &&
+    typeof body.platformOptions.blbl === "object"
+      ? body.platformOptions.blbl
+      : null;
+  let blblTopicRaw = pickBodyValue(body, [
+    "blblTopic",
+    "blbl-topic",
+    "topic",
+  ]);
+  if (blblTopicRaw == null && blblOpts && blblOpts.topic != null) {
+    blblTopicRaw = Array.isArray(blblOpts.topic)
+      ? blblOpts.topic
+          .map((item) => String(item || "").trim())
+          .filter(Boolean)
+          .join(",")
+      : String(blblOpts.topic).trim();
+  }
+  if (blblTopicRaw != null && String(blblTopicRaw).trim() !== "") {
+    argv.push("--blbl-topic", String(blblTopicRaw).trim());
+  }
+  let blblZoneRaw = pickBodyValue(body, ["blblZone", "blbl-zone"]);
+  if (blblZoneRaw == null && blblOpts && blblOpts.zone != null) {
+    blblZoneRaw = String(blblOpts.zone).trim();
+  }
+  if (blblZoneRaw != null && String(blblZoneRaw).trim() !== "") {
+    argv.push("--blbl-zone", String(blblZoneRaw).trim());
+  }
 
   return argv;
 }
@@ -508,6 +551,11 @@ const SHARED_PUBLISH_BODY_KEYS = [
   "dyHotspot",
   "dy-hotspot",
   "hotspot",
+  "blblTopic",
+  "blbl-topic",
+  "topic",
+  "blblZone",
+  "blbl-zone",
   "platformOptions",
   "sphLink",
   "sphProductId",
@@ -765,6 +813,8 @@ export function publishHelpText() {
                             取消未确认会中止发布，宁可不发不可漏禁下载红线）
       --dy-auto-chapter 抖音专用：自动点击「视频章节 → 智能生成」（短视频不支持时自动跳过；其它平台忽略）
       --dy-hotspot <词> 抖音专用：关联热点词，多候选词用逗号分隔，按顺序搜索命中即选、未命中跳过（其它平台忽略）
+      --blbl-topic <词> B 站专用：参与话题词，多候选词用逗号分隔，优先页内推荐快选、其次弹窗精准搜索（其它平台忽略）
+      --blbl-zone <区>  B 站专用：分区名称覆盖（如 人工智能 / 科技数码 / 知识；其它平台忽略）
       --sph-product-id <id>   视频号商品上架（快捷参数，等价于 product + 商品编号）
       --sph-drama-id <name>   视频号挂载小程序短剧。值为短剧「名称」而非编号（发布页按名称搜索），
                                 如 --sph-drama-id 泳陷错恋；传数字编号会搜不到。

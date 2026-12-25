@@ -3,6 +3,7 @@ import fs from "fs";
 import { normalizeCoverForUpload } from "../coverCompat.js";
 import { selectCollectionByText } from "./collectionPicker.js";
 import {
+  capturePublishBaseline,
   readPageUrl,
   replyPublishFailure,
   replyPublishOutcome,
@@ -822,6 +823,7 @@ export default async function (page, data, window, event) {
       }
     }
     const urlBefore = readPageUrl(page);
+    const baselineSignals = await capturePublishBaseline(page);
     const clicked = await page.evaluate((text) => {
       const norm = (t) =>
         String(t || "")
@@ -862,6 +864,7 @@ export default async function (page, data, window, event) {
       window,
       event,
       urlBefore,
+      baselineSignals,
       isDraftMode,
       successMessage: isDraftMode
         ? "已点击取消发布/存草稿入口（快手网页端无草稿箱，无法核验）"

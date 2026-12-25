@@ -1,5 +1,6 @@
 import path from "path";
 import {
+  capturePublishBaseline,
   readPageUrl,
   replyPublishFailure,
   replyPublishOutcome,
@@ -426,6 +427,7 @@ export default async function (page, data, window, event) {
       if (block) throw new Error(`哔哩哔哩${block}，未提交（不重试）`);
     }
     const urlBefore = readPageUrl(page);
+    const baselineSignals = await capturePublishBaseline(page);
     if (isDraftMode) {
       await page.click(".submit-draft", { delay: 200 });
     } else {
@@ -442,6 +444,7 @@ export default async function (page, data, window, event) {
       window,
       event,
       urlBefore,
+      baselineSignals,
       isDraftMode,
       successMessage: isDraftMode ? "保存草稿成功" : "上传成功",
       extraPayload: {

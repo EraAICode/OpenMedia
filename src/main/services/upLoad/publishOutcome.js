@@ -49,15 +49,67 @@ const BLOCKING_TIP_PATTERNS = [
   /请(?:先)?(?:删除|减少|移除)[^。！\n]{0,12}(?:话题|标签|图片|视频)/,
 ];
 
+function countOccurrences(text, kw) {
+  if (!text || !kw) return 0;
+  let count = 0;
+  let idx = 0;
+  while ((idx = text.indexOf(kw, idx)) !== -1) {
+    count += 1;
+    idx += kw.length;
+  }
+  return count;
+}
+
+function hasNewKeyword(currentText, baselineText, kw) {
+  if (!currentText) return false;
+  if (!baselineText) return currentText.includes(kw);
+  return countOccurrences(currentText, kw) > countOccurrences(baselineText, kw);
+}
+
+function extractKeywordContext(text, kw, pad = 20) {
+  if (!text || !kw) return "";
+  const idx = text.lastIndexOf(kw);
+  if (idx === -1) return "";
+  const start = Math.max(0, idx - pad);
+  const end = Math.min(text.length, idx + kw.length + pad);
+  return text.slice(start, end).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * 在点击「发布」之前采样当前页面的静态文本与可见弹层快照，
+ * 供 waitForPublishSignal 区分「原本就存在的静态文案」与「点击后新增的 toast」。
+ */
+export async function capturePublishBaseline(page) {
+  return readPageTextSignals(page);
+}
+
 /**
  * 发布模式轮询等待成功信号：URL 跳转或平台成功提示，任一命中立即返回。
  * 全程顺带记录页面上的「阻断类校验提示」，供地址未变化时补充失败原因。
- * @returns {Promise<{ok: boolean, signal: string, urlAfter: string, blockHint: string}>}
+ *
+ * 2026-12-25 修复：抖音发布页静态 DOM 中原本就包含「发布成功」，
+ * 此前直接对整页 signals.full 做 includes 会在点击后 27ms 误判成功并提前关窗。
+ * 现改为：
+ * - 结构化采集（{ full, overlay }）：优先只认 visible overlay 中相对 baseline 新增的关键词；
+ *   仅非抖音平台且提供了 baselineSignals 时，才允许对 full 做新增计数比对。
+ * - 旧字符串 mock（legacyString: true）：兼容既有单测。
+ * @returns {Promise<{ok: boolean, signal: string, urlAfter: string, blockHint: string, matchedContext?: string}>}
  */
-async function waitForPublishSignal(page, urlBefore, timeoutMs) {
+async function waitForPublishSignal(
+  page,
+  urlBefore,
+  timeoutMs,
+  { baselineSignals = null, pt = "" } = {}
+) {
   // 按轮次而不是墙钟计时：每轮含 1 秒等待，真实环境等价于 timeoutMs；
   // 单测里 waitForTimeout 是空实现，也不会空转 20 秒。
   const maxRounds = Math.max(2, Math.ceil(timeoutMs / 1000));
+  const baselineFull = String((baselineSignals && baselineSignals.full) || "");
+  const baselineOverlay = String(
+    (baselineSignals && baselineSignals.overlay) || ""
+  );
+  const hasBaseline = Boolean(baselineSignals);
+  const isDouyin = pt === "抖音";
   let urlAfter = readPageUrl(page);
   let blockHint = "";
   for (let round = 0; round < maxRounds; round++) {
@@ -70,11 +122,43 @@ async function waitForPublishSignal(page, urlBefore, timeoutMs) {
       return { ok: true, signal: "url_changed", urlAfter, blockHint: "" };
     }
     const signals = await readPageTextSignals(page);
-    const text = signals.full;
-    if (text) {
-      for (const kw of SUCCESS_TOAST_TEXTS) {
-        if (text.includes(kw)) {
-          return { ok: true, signal: `toast:${kw}`, urlAfter, blockHint: "" };
+    if (signals.full || signals.overlay) {
+      if (signals.legacyString) {
+        for (const kw of SUCCESS_TOAST_TEXTS) {
+          if (hasNewKeyword(signals.full, baselineFull, kw)) {
+            return {
+              ok: true,
+              signal: `toast:${kw}`,
+              urlAfter,
+              blockHint: "",
+              matchedContext: extractKeywordContext(signals.full, kw),
+            };
+          }
+        }
+      } else {
+        for (const kw of SUCCESS_TOAST_TEXTS) {
+          if (hasNewKeyword(signals.overlay, baselineOverlay, kw)) {
+            return {
+              ok: true,
+              signal: `toast:${kw}`,
+              urlAfter,
+              blockHint: "",
+              matchedContext: extractKeywordContext(signals.overlay, kw),
+            };
+          }
+        }
+        if (!isDouyin && hasBaseline) {
+          for (const kw of SUCCESS_TOAST_TEXTS) {
+            if (hasNewKeyword(signals.full, baselineFull, kw)) {
+              return {
+                ok: true,
+                signal: `toast:${kw}`,
+                urlAfter,
+                blockHint: "",
+                matchedContext: extractKeywordContext(signals.full, kw),
+              };
+            }
+          }
         }
       }
       // 阻断提示只在弹层文本里找：整页正文里的常驻静态文案（字数上限等）
@@ -180,7 +264,7 @@ function delay(page, ms) {
  */
 async function readPageTextSignals(page) {
   if (!page || typeof page.evaluate !== "function") {
-    return { full: "", overlay: "" };
+    return { full: "", overlay: "", legacyString: false };
   }
   try {
     const raw = await page.evaluate(() => {
@@ -206,6 +290,25 @@ async function readPageTextSignals(page) {
           "[id*='dialog' i]",
           "[id*='message' i]",
         ].join(",");
+        const isVisibleOverlay = (el) => {
+          if (!el) return false;
+          if (typeof el.getBoundingClientRect === "function") {
+            const r = el.getBoundingClientRect();
+            if (r && r.width <= 0 && r.height <= 0) return false;
+          }
+          if (typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+            const st = window.getComputedStyle(el);
+            if (
+              st &&
+              (st.display === "none" ||
+                st.visibility === "hidden" ||
+                st.opacity === "0")
+            ) {
+              return false;
+            }
+          }
+          return true;
+        };
         const acc = [];
         const overlays = [];
         const visit = (root) => {
@@ -223,6 +326,7 @@ async function readPageTextSignals(page) {
           }
           for (const el of hits) {
             try {
+              if (!isVisibleOverlay(el)) continue;
               const t = String(el.textContent || "").trim();
               if (t) overlays.push(t);
             } catch (_) {
@@ -249,14 +353,17 @@ async function readPageTextSignals(page) {
         return { full: "", overlay: "" };
       }
     });
-    if (typeof raw === "string") return { full: raw, overlay: "" };
+    if (typeof raw === "string") {
+      return { full: raw, overlay: "", legacyString: true };
+    }
     return {
       full: String((raw && raw.full) || ""),
       overlay: String((raw && raw.overlay) || ""),
+      legacyString: false,
     };
   } catch (_) {
     // 执行上下文随页面跳转被销毁属正常，下一轮轮询再试
-    return { full: "", overlay: "" };
+    return { full: "", overlay: "", legacyString: false };
   }
 }
 
@@ -404,6 +511,7 @@ export async function replyPublishOutcome({
   draftVerdictOverride,
   closeWindowData,
   waitMs = PUBLISH_NAVIGATE_WAIT_MS,
+  baselineSignals = null,
 }) {
   // 草稿模式：先轮询页面信号校验保存结果，再决定回执（#42）。
   // 此前只要点击不抛错就一律 status:true，后台无草稿也回报成功。
@@ -484,10 +592,18 @@ export async function replyPublishOutcome({
   }
 
   // 发布模式判定窗口用 20 秒信号轮询；waitMs 仅约束草稿模式（存稿 5 秒足够）
-  const verdict = await waitForPublishSignal(page, urlBefore, PUBLISH_VERDICT_TIMEOUT_MS);
+  const verdict = await waitForPublishSignal(
+    page,
+    urlBefore,
+    PUBLISH_VERDICT_TIMEOUT_MS,
+    { baselineSignals, pt: (data && data.pt) || "" }
+  );
   const urlAfter = verdict.urlAfter;
   // 读不到地址（窗口已关/页面销毁）时 abnormal 为 false，不误报异常
   const abnormal = !verdict.ok && !!verdict.urlAfter;
+  const ctxHint = verdict.matchedContext
+    ? `（命中片段：${verdict.matchedContext.slice(0, 80)}）`
+    : "";
   console.log(
     `[publish] ${data.pt || ""} 发布判定 signal=${verdict.signal} ${
       abnormal
@@ -495,7 +611,7 @@ export async function replyPublishOutcome({
         : verdict.ok
           ? "→ 成功"
           : "→ 无法判定（页面已销毁/读不到地址）"
-    }`
+    }${ctxHint}`
   );
 
   const payload = {

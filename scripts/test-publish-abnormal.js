@@ -555,6 +555,154 @@ function createSignalPage(urls, full, overlay) {
     assert.strictEqual(plainFail.loginRequired, false);
   }
 
+  // 5d. 回归测试（2026-12-25）：抖音静态 DOM 含「发布成功」但无弹层 toast、URL 未变 → 必须判异常（绝不能 27ms 假成功）
+  {
+    const page = createSignalPage(
+      ["https://creator.douyin.com/creator-micro/content/publish"],
+      "发布设置 发布成功后自动同步 提示 发布成功",
+      ""
+    );
+    const event = createEvent();
+    await replyPublishOutcome({
+      page,
+      data: { pt: "抖音", closeWindowAfterPublish: false },
+      window: null,
+      event,
+      urlBefore: "https://creator.douyin.com/creator-micro/content/publish",
+      baselineSignals: {
+        full: "发布设置 发布成功后自动同步 提示 发布成功",
+        overlay: "",
+      },
+      waitMs: 0,
+    });
+    const payload = event.calls[0].payload;
+    assert.strictEqual(payload.publishAbnormal, true, "抖音静态正文含发布成功不得判成功");
+    assert.strictEqual(payload.publishSignal, "none");
+  }
+
+  // 5e. 回归测试：抖音 baseline overlay 已含「发布成功」、点击后无新增、URL 未变 → 判异常
+  {
+    const page = createSignalPage(
+      ["https://creator.douyin.com/creator-micro/content/publish"],
+      "发布成功",
+      "发布成功"
+    );
+    const event = createEvent();
+    await replyPublishOutcome({
+      page,
+      data: { pt: "抖音", closeWindowAfterPublish: false },
+      window: null,
+      event,
+      urlBefore: "https://creator.douyin.com/creator-micro/content/publish",
+      baselineSignals: { full: "发布成功", overlay: "发布成功" },
+      waitMs: 0,
+    });
+    const payload = event.calls[0].payload;
+    assert.strictEqual(payload.publishAbnormal, true, "baseline 已有的 overlay 文案不得重复触发成功");
+    assert.strictEqual(payload.publishSignal, "none");
+  }
+
+  // 5f. 回归测试：抖音 baseline overlay 已有旧文案，但 URL 在首轮跳转 → 通过 url_changed 判成功
+  {
+    const page = createSignalPage(
+      [
+        "https://creator.douyin.com/creator-micro/content/publish",
+        "https://creator.douyin.com/creator-micro/content/manage",
+      ],
+      "发布成功",
+      "发布成功"
+    );
+    const event = createEvent();
+    await replyPublishOutcome({
+      page,
+      data: { pt: "抖音", closeWindowAfterPublish: false },
+      window: null,
+      event,
+      urlBefore: "https://creator.douyin.com/creator-micro/content/publish",
+      baselineSignals: { full: "发布成功", overlay: "发布成功" },
+      waitMs: 0,
+    });
+    const payload = event.calls[0].payload;
+    assert.strictEqual(payload.publishAbnormal, undefined);
+    assert.strictEqual(payload.publishSignal, "url_changed");
+  }
+
+  // 5g. 回归测试：抖音点击后 overlay 新增「发布成功」→ 通过 toast:发布成功 判成功
+  {
+    let step = 0;
+    const page = {
+      url: () => "https://creator.douyin.com/creator-micro/content/publish",
+      waitForTimeout: async () => {
+        step += 1;
+      },
+      evaluate: async () => ({
+        full: step >= 1 ? "静态说明 发布成功" : "静态说明",
+        overlay: step >= 1 ? "发布成功" : "",
+      }),
+    };
+    const event = createEvent();
+    await replyPublishOutcome({
+      page,
+      data: { pt: "抖音", closeWindowAfterPublish: false },
+      window: null,
+      event,
+      urlBefore: "https://creator.douyin.com/creator-micro/content/publish",
+      baselineSignals: { full: "静态说明", overlay: "" },
+      waitMs: 0,
+    });
+    const payload = event.calls[0].payload;
+    assert.strictEqual(payload.publishAbnormal, undefined);
+    assert.strictEqual(payload.publishSignal, "toast:发布成功");
+  }
+
+  // 5h. 回归测试：非抖音（B站）带 baselineSignals，full 新增「上传成功」判成功；baseline 已有不误判
+  {
+    let step = 0;
+    const page = {
+      url: () => "https://member.bilibili.com/platform/upload/video/frame",
+      waitForTimeout: async () => {
+        step += 1;
+      },
+      evaluate: async () => ({
+        full: step >= 1 ? "上传成功 稿件已提交" : "稿件编辑中",
+        overlay: "",
+      }),
+    };
+    const event = createEvent();
+    await replyPublishOutcome({
+      page,
+      data: { pt: "哔哩哔哩", closeWindowAfterPublish: false },
+      window: null,
+      event,
+      urlBefore: "https://member.bilibili.com/platform/upload/video/frame",
+      baselineSignals: { full: "稿件编辑中", overlay: "" },
+      waitMs: 0,
+    });
+    const payload = event.calls[0].payload;
+    assert.strictEqual(payload.publishAbnormal, undefined);
+    assert.strictEqual(payload.publishSignal, "toast:上传成功");
+  }
+  {
+    const page = createSignalPage(
+      ["https://member.bilibili.com/platform/upload/video/frame"],
+      "上传成功 历史提示",
+      ""
+    );
+    const event = createEvent();
+    await replyPublishOutcome({
+      page,
+      data: { pt: "哔哩哔哩", closeWindowAfterPublish: false },
+      window: null,
+      event,
+      urlBefore: "https://member.bilibili.com/platform/upload/video/frame",
+      baselineSignals: { full: "上传成功 历史提示", overlay: "" },
+      waitMs: 0,
+    });
+    const payload = event.calls[0].payload;
+    assert.strictEqual(payload.publishAbnormal, true, "非抖音 baseline 已含上传成功不得误判成功");
+    assert.strictEqual(payload.publishSignal, "none");
+  }
+
   console.log("test-publish-abnormal: 全部断言通过");
 })().catch((e) => {
   console.error(e);

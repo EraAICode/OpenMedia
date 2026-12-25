@@ -35,6 +35,7 @@
     "test:telemetry-preference-ipc": "node scripts/test-telemetry-preference-ipc.js",
     "test:main-process-log-file": "node scripts/test-main-process-log-file.js",
     "test:cover-compat": "node scripts/test-cover-compat.js",
+    "test:dy-cover": "node scripts/test-dy-cover.js",
     "test:sph-cover": "node scripts/test-sph-cover.js",
     "test:account-partition": "node scripts/test-account-partition.js",
     "test:account-identity": "node scripts/test-account-identity.js",

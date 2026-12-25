@@ -172,6 +172,74 @@ export function resolveSiblingShareCover(coverPath) {
   }
 }
 
+/**
+ * 同目录 3:4 竖版封面自动配对（与 resolveSiblingShareCover 对称）：
+ * - 若主封面文件名含横版比例标记（4x3 / 16x9），取标记前 prefix，匹配同目录同 prefix 且含 3x4 标记的 jpg/png；
+ * - 若不含比例标记但以 _4x3 / -4x3 / _share / -share 结尾，匹配 `<base>_3x4` / `<base>-3x4` / `<base>`。
+ * - 多候选时优先同扩展名，再按字典序稳定排序；无匹配或目录不可读时安全回退原封面路径。
+ */
+export function resolveSiblingVerticalCover(coverPath) {
+  try {
+    const abs = path.resolve(coverPath);
+    const dir = path.dirname(abs);
+    const ext = path.extname(abs);
+    const lowerExt = ext.toLowerCase();
+    const stem = path.basename(abs, ext);
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+
+    const ratioMatch = stem.match(/(^|[-_\s.])(4[xX_-]3|16[xX_-]9)(?=([-_\s.]|$))/);
+    const shareSuffixMatch = stem.match(/^(.+)[-_]share$/i);
+    const candidates = [];
+
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      const candExt = path.extname(entry.name);
+      const candLowerExt = candExt.toLowerCase();
+      if (!/^\.(jpe?g|png)$/.test(candLowerExt)) continue;
+      const candPath = path.join(dir, entry.name);
+      if (candPath === abs) continue;
+      const candStem = path.basename(entry.name, candExt);
+      const candStemLower = candStem.toLowerCase();
+
+      let matched = false;
+      if (ratioMatch) {
+        const prefix = stem.slice(0, ratioMatch.index).toLowerCase();
+        const sep = ratioMatch[1] || "";
+        const expectedPrefix = `${prefix}${sep.toLowerCase()}`;
+        if (candStemLower.startsWith(expectedPrefix)) {
+          const rest = candStemLower.slice(expectedPrefix.length);
+          if (/^3[x_-]4(?=$|[-_\s.])/.test(rest)) {
+            matched = true;
+          }
+        }
+      } else if (shareSuffixMatch) {
+        const baseLower = shareSuffixMatch[1].toLowerCase();
+        matched =
+          candStemLower === `${baseLower}_3x4` ||
+          candStemLower === `${baseLower}-3x4` ||
+          candStemLower === baseLower;
+      }
+
+      if (matched) {
+        candidates.push({
+          path: candPath,
+          name: entry.name,
+          sameExt: candLowerExt === lowerExt,
+        });
+      }
+    }
+
+    if (!candidates.length) return coverPath;
+    candidates.sort((a, b) => {
+      if (a.sameExt !== b.sameExt) return a.sameExt ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+    return candidates[0].path;
+  } catch (_) {
+    return coverPath;
+  }
+}
+
 /** 归一产物路径：按源路径+大小+mtime(+非默认目标尺寸) hash 命名，同一源图重试复用且不同比例不碰撞 */
 function tempCoverPath(
   coverPath,

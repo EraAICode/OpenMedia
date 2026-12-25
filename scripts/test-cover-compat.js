@@ -82,6 +82,7 @@ async function main() {
     computeCenterCrop,
     normalizeCoverForUpload,
     resolveSiblingShareCover,
+    resolveSiblingVerticalCover,
     COVER_TARGET_WIDTH,
     COVER_TARGET_HEIGHT,
     SHARE_COVER_TARGET_WIDTH,
@@ -281,6 +282,24 @@ async function main() {
     fs.writeFileSync(s4v, makeFileBuf(PNG_MAGIC));
     assert.strictEqual(resolveSiblingShareCover(s4v), s4v, "无 4:3 兄弟图应回退原路径");
     console.log("resolveSiblingShareCover passed");
+
+    // resolveSiblingVerticalCover：4x3 / 16x9 → 3x4 兄弟图配对 + 无匹配回退
+    const vDir = path.join(workDir, "vsib");
+    fs.mkdirSync(vDir);
+    const v43 = path.join(vDir, "封面_4x3_1440x1080.png");
+    const v169 = path.join(vDir, "封面_16x9_1672x941.png");
+    const v34 = path.join(vDir, "封面_3x4_1086x1448.png");
+    fs.writeFileSync(v43, makeFileBuf(PNG_MAGIC));
+    fs.writeFileSync(v169, makeFileBuf(PNG_MAGIC));
+    fs.writeFileSync(v34, makeFileBuf(PNG_MAGIC));
+    assert.strictEqual(resolveSiblingVerticalCover(v43), v34);
+    assert.strictEqual(resolveSiblingVerticalCover(v169), v34);
+    const vSoloDir = path.join(workDir, "vsolo");
+    fs.mkdirSync(vSoloDir);
+    const vSolo = path.join(vSoloDir, "only_4x3.png");
+    fs.writeFileSync(vSolo, makeFileBuf(PNG_MAGIC));
+    assert.strictEqual(resolveSiblingVerticalCover(vSolo), vSolo, "无 3:4 兄弟图应回退原路径");
+    console.log("resolveSiblingVerticalCover passed");
   } finally {
     for (const f of created) {
       try {

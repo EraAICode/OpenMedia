@@ -1,6 +1,14 @@
 import path from "path";
 import fs from "fs";
-import { normalizeCoverForUpload } from "../coverCompat.js";
+import {
+  COVER_TARGET_WIDTH,
+  COVER_TARGET_HEIGHT,
+  SHARE_COVER_TARGET_WIDTH,
+  SHARE_COVER_TARGET_HEIGHT,
+  normalizeCoverForUpload,
+  resolveSiblingShareCover,
+  resolveSiblingVerticalCover,
+} from "../coverCompat.js";
 import { resolveVideoLinkOption } from "../../../shared/videoLink.js";
 import { attachDyProductLink } from "./dyProductLink.js";
 import { selectCollectionByText } from "./collectionPicker.js";
@@ -51,144 +59,486 @@ async function dismissDyGuideModals(page) {
 }
 
 /**
- * 上传自定义竖封面（3:4）。流程经 DOM 探针实证（2026-10）：
- * 点「选择封面」槽位 → 封面弹窗(.dy-creator-content-modal-wrap) → 点「上传封面」→
- * 文件注入「点击上传文件或拖拽文件到这里」拖拽区的 input（页面同时存在多个 image
- * input：商品封面/AI参考图等，必须按容器文案定位，选错会把图喂给 AI 参考图功能）→
- * 「完成」→ 可能弹「设置横封面获更多流量」引导，点「暂不设置」（横封面会基于竖封面
- * 自动生成）→ 校验槽位文案变为「编辑封面」。
+ * 根据传入的主封面路径，配对抖音横封面(4:3)与竖封面(3:4)的源文件路径。
+ * - 若传入 3:4 / 9:16 竖封面：verticalRaw = 原图；horizontalRaw = 同目录 4x3 兄弟图（无则回退原图）
+ * - 若传入 4:3 / 16:9 横封面：verticalRaw = 同目录 3x4 兄弟图（无则回退原图）；horizontalRaw = 4:3 原图或兄弟图
  */
-async function uploadDyCustomCover(page, coverPath) {
-  if (!fs.existsSync(coverPath)) {
-    throw new Error(`封面文件不存在: ${coverPath}`);
-  }
-  // 封面归一：非 3:4 源图居中裁切成 1080×1440 jpg（失败回退原图，不阻断发布）
-  coverPath = await normalizeCoverForUpload(coverPath);
+export function resolveDyCoverPaths(coverPath) {
+  const abs = path.resolve(coverPath);
+  const stem = path.basename(abs, path.extname(abs));
+  const isHorizontalName = /(?:^|[-_\s.])(4[xX_-]3|16[xX_-]9)(?=$|[-_\s.])/.test(
+    stem
+  );
+  const is4x3Name = /(?:^|[-_\s.])4[xX_-]3(?=$|[-_\s.])/.test(stem);
+  const verticalRaw = isHorizontalName
+    ? resolveSiblingVerticalCover(coverPath)
+    : coverPath;
+  const horizontalRaw = is4x3Name
+    ? coverPath
+    : resolveSiblingShareCover(coverPath);
+  const hasDedicatedHorizontal =
+    horizontalRaw !== coverPath || is4x3Name;
+  return { verticalRaw, horizontalRaw, hasDedicatedHorizontal };
+}
 
-  // 记录设置前封面槽位的 img src：平台自动截帧的默认封面本来就在抖音 CDN 域名下，
-  // 只判「槽位出现 douyin 图」会让上传失败也通过校验；必须对比前后 src 变化（同 ks/sph）
-  const slotSrcsBefore = await page.evaluate(() => {
-    const srcs = [];
+/**
+ * 探测抖音发布页 / 编辑页的封面槽位（横屏 16:9 与竖屏 9:16 顺序相反）：
+ * - 横屏视频实证 DOM（2026-12-25）：.container-WuhPmM 下 2 个 .coverControl-*，
+ *   slot 0 = 160×120（横封面4:3），slot 1 = 90×120（竖封面3:4）；
+ * - 竖屏视频 / 上传前：slot 0 = 90×120（竖封面3:4），slot 1 = 150×120（.hcover-*）。
+ */
+export async function detectDyCoverSlots(page) {
+  return page.evaluate(() => {
+    const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
+    const classify = ({ tip, cls, w, h }) => {
+      if (/横封面|4:3|16:9/.test(tip) || /hcover/i.test(cls) || w > h * 1.1) {
+        return "horizontal";
+      }
+      if (/竖封面|3:4|9:16/.test(tip) || h > w * 1.1) {
+        return "vertical";
+      }
+      return "unknown";
+    };
+
+    const controls = [...document.querySelectorAll("[class*='coverControl']")];
+    if (controls.length) {
+      const slots = [];
+      controls.forEach((ctrl, idx) => {
+        const box = ctrl.querySelector("[class*='cover-']") || ctrl;
+        const r = box.getBoundingClientRect();
+        if (r.width <= 30 || r.height <= 30) return;
+        const tipEl = ctrl.querySelector("[class*='cover-tip']");
+        const tip = tipEl ? norm(tipEl.textContent) : norm(ctrl.textContent);
+        const cls = String(box.className || "");
+        const img = box.querySelector("img");
+        const w = Math.round(r.width);
+        const h = Math.round(r.height);
+        slots.push({
+          source: "coverControl",
+          index: idx,
+          kind: classify({ tip, cls, w, h }),
+          w,
+          h,
+          tip,
+          cls,
+          imgSrc: img && img.src ? img.src : "",
+        });
+      });
+      if (slots.length) return slots;
+    }
+
+    // 兜底：无 coverControl 容器时（如视频尚未上传完的旧布局），按「选择封面/编辑封面」去重
+    const raw = [...document.querySelectorAll("div,span")].filter((e) => {
+      const r = e.getBoundingClientRect();
+      const t = norm(e.textContent);
+      return (
+        r.width > 30 &&
+        r.height > 30 &&
+        (t === "选择封面" || t === "编辑封面")
+      );
+    });
+    const dedup = [];
+    for (const el of raw) {
+      const r = el.getBoundingClientRect();
+      const w = Math.round(r.width);
+      const h = Math.round(r.height);
+      const x = Math.round(r.left);
+      const y = Math.round(r.top);
+      const dupIdx = dedup.findIndex(
+        (d) =>
+          Math.abs(d.x - x) <= 2 &&
+          Math.abs(d.y - y) <= 2 &&
+          Math.abs(d.w - w) <= 2 &&
+          Math.abs(d.h - h) <= 2
+      );
+      const cls = String(el.className || "");
+      const img = el.querySelector("img");
+      const entry = {
+        source: "textSlot",
+        index: dedup.length,
+        kind: classify({ tip: "", cls, w, h }),
+        w,
+        h,
+        x,
+        y,
+        tip: "",
+        cls,
+        imgSrc: img && img.src ? img.src : "",
+      };
+      if (dupIdx === -1) {
+        dedup.push(entry);
+      } else if (/cover-/i.test(cls) && !/cover-/i.test(dedup[dupIdx].cls)) {
+        dedup[dupIdx] = { ...entry, index: dupIdx };
+      }
+    }
+    return dedup.map(({ x, y, ...rest }, i) => ({ ...rest, index: i }));
+  });
+}
+
+async function readDyCoverSrcs(page, slot) {
+  return page.evaluate((s) => {
+    const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
+    const allSrcs = [];
     for (const e of document.querySelectorAll('[class*="cover"],[class*="Cover"]')) {
       const r = e.getBoundingClientRect();
       if (r.width < 50 || r.height < 50 || r.width > 400) continue;
       const img = e.querySelector("img");
-      if (img && img.src) srcs.push(img.src);
+      if (img && img.src) allSrcs.push(img.src);
     }
-    return srcs;
-  });
+    let slotSrc = "";
+    if (s && s.source === "coverControl") {
+      const controls = [...document.querySelectorAll("[class*='coverControl']")];
+      const ctrl = controls[s.index];
+      const box = ctrl ? ctrl.querySelector("[class*='cover-']") || ctrl : null;
+      const img = box ? box.querySelector("img") : null;
+      if (img && img.src) slotSrc = img.src;
+    }
+    if (!slotSrc && s && s.source === "textSlot") {
+      const raw = [...document.querySelectorAll("div,span")].filter((e) => {
+        const r = e.getBoundingClientRect();
+        const t = norm(e.textContent);
+        return (
+          r.width > 30 &&
+          r.height > 30 &&
+          (t === "选择封面" || t === "编辑封面")
+        );
+      });
+      const dedup = [];
+      for (const el of raw) {
+        const r = el.getBoundingClientRect();
+        const x = Math.round(r.left);
+        const y = Math.round(r.top);
+        const w = Math.round(r.width);
+        const h = Math.round(r.height);
+        if (
+          !dedup.some(
+            (d) =>
+              Math.abs(d.x - x) <= 2 &&
+              Math.abs(d.y - y) <= 2 &&
+              Math.abs(d.w - w) <= 2 &&
+              Math.abs(d.h - h) <= 2
+          )
+        ) {
+          dedup.push({ el, x, y, w, h });
+        }
+      }
+      const target = dedup[s.index];
+      const img = target ? target.el.querySelector("img") : null;
+      if (img && img.src) slotSrc = img.src;
+    }
+    return { slotSrc, allSrcs };
+  }, slot);
+}
 
-  const opened = await page.evaluate(() => {
-    const norm = (t) => String(t).replace(/\s+/g, "").trim();
-    const slots = [...document.querySelectorAll("div,span")].filter((e) => {
-      const r = e.getBoundingClientRect();
-      return (
-        r.width > 30 &&
-        r.height > 30 &&
-        (norm(e.textContent) === "选择封面" || norm(e.textContent) === "编辑封面")
-      );
-    });
-    if (!slots.length) return false;
-    slots[0].click();
+async function uploadSingleDyCoverSlot(page, slot, coverPath, opts = {}) {
+  const modalOpenWaitMs = Number.isFinite(opts.modalOpenWaitMs)
+    ? opts.modalOpenWaitMs
+    : 1500;
+  const uploadTabWaitMs = Number.isFinite(opts.uploadTabWaitMs)
+    ? opts.uploadTabWaitMs
+    : 1500;
+  const uploadPreviewWaitMs = Number.isFinite(opts.uploadPreviewWaitMs)
+    ? opts.uploadPreviewWaitMs
+    : 4000;
+  const afterDoneWaitMs = Number.isFinite(opts.afterDoneWaitMs)
+    ? opts.afterDoneWaitMs
+    : 2500;
+  const afterSkipPromptWaitMs = Number.isFinite(opts.afterSkipPromptWaitMs)
+    ? opts.afterSkipPromptWaitMs
+    : 1500;
+  const verifyTimeoutMs = Number.isFinite(opts.verifyTimeoutMs)
+    ? opts.verifyTimeoutMs
+    : 20000;
+
+  const slotLabel =
+    slot.kind === "horizontal"
+      ? "横封面(4:3)"
+      : slot.kind === "vertical"
+        ? "竖封面(3:4)"
+        : `封面槽位[${slot.index}]`;
+
+  const before = await readDyCoverSrcs(page, slot);
+
+  const opened = await page.evaluate((s) => {
+    const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
+    let target = null;
+    if (s && s.source === "coverControl") {
+      const controls = [...document.querySelectorAll("[class*='coverControl']")];
+      const ctrl = controls[s.index];
+      if (ctrl) target = ctrl.querySelector("[class*='cover-']") || ctrl;
+    } else {
+      const raw = [...document.querySelectorAll("div,span")].filter((e) => {
+        const r = e.getBoundingClientRect();
+        const t = norm(e.textContent);
+        return (
+          r.width > 30 &&
+          r.height > 30 &&
+          (t === "选择封面" || t === "编辑封面")
+        );
+      });
+      const dedup = [];
+      for (const el of raw) {
+        const r = el.getBoundingClientRect();
+        const x = Math.round(r.left);
+        const y = Math.round(r.top);
+        const w = Math.round(r.width);
+        const h = Math.round(r.height);
+        if (
+          !dedup.some(
+            (d) =>
+              Math.abs(d.x - x) <= 2 &&
+              Math.abs(d.y - y) <= 2 &&
+              Math.abs(d.w - w) <= 2 &&
+              Math.abs(d.h - h) <= 2
+          )
+        ) {
+          dedup.push({ el, x, y, w, h });
+        }
+      }
+      const picked = dedup[s ? s.index : 0] || dedup[0];
+      target = picked ? picked.el : null;
+    }
+    if (!target) return false;
+    if (typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "center" });
+    }
+    target.click();
     return true;
-  });
-  if (!opened) throw new Error("未找到「选择封面」入口（视频可能未就绪）");
+  }, slot);
+  if (!opened) throw new Error(`未找到抖音${slotLabel}入口（视频可能未就绪）`);
+
   await page.waitForSelector(".dy-creator-content-modal-wrap", {
     visible: true,
     timeout: 15000,
   });
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(modalOpenWaitMs);
+
+  const modalTitle = await page
+    .evaluate(() => {
+      const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
+      const modal = document.querySelector(".dy-creator-content-modal-wrap");
+      if (!modal) return "";
+      const t = norm(modal.textContent);
+      if (t.includes("设置横封面")) return "设置横封面";
+      if (t.includes("设置竖封面")) return "设置竖封面";
+      return "";
+    })
+    .catch(() => "");
+  if (modalTitle) {
+    console.log(`[dy] ${slotLabel}弹窗已打开（${modalTitle}）`);
+  }
 
   const panelClicked = await page.evaluate(() => {
-    const norm = (t) => String(t).replace(/\s+/g, "").trim();
-    const cands = [...document.querySelectorAll("button,[role='button'],div,span,[class*='tab'],[class*='upload']")].filter((e) => {
+    const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
+    const modal = document.querySelector(".dy-creator-content-modal-wrap");
+    const root = modal || document;
+    const cands = [
+      ...root.querySelectorAll(
+        "button,[role='button'],div,span,[class*='tab'],[class*='upload']"
+      ),
+    ].filter((e) => {
       const r = e.getBoundingClientRect();
       const t = norm(e.textContent);
       return r.width > 0 && (t === "上传封面" || t === "+上传封面");
     });
-    const exact = cands.find((e) => norm(e.textContent) === "上传封面") || cands[0];
+    const exact =
+      cands.find((e) => norm(e.textContent) === "上传封面") || cands[0];
     if (!exact) return false;
     exact.click();
     return true;
   });
-  if (!panelClicked) throw new Error("封面弹窗内未找到「上传封面」入口");
-  await page.waitForTimeout(1500);
+  if (!panelClicked) {
+    throw new Error(`抖音${slotLabel}弹窗内未找到「上传封面」入口`);
+  }
+  await page.waitForTimeout(uploadTabWaitMs);
 
   const inputHandle = await page.evaluateHandle(() => {
-    const inputs = [...document.querySelectorAll("input[type=file]")].filter((i) =>
-      /image/.test(i.accept || "")
-    );
-    for (const inp of inputs) {
-      let a = inp;
-      let text = "";
-      for (let k = 0; k < 6 && a; k++) {
-        a = a.parentElement;
-        if (a) text = (a.textContent || "").replace(/\s+/g, " ");
-        if (text.includes("拖拽文件到这里")) return inp;
+    const modal = document.querySelector(".dy-creator-content-modal-wrap");
+    const scope = modal || document;
+    const search = (root) => {
+      const inputs = [...root.querySelectorAll("input[type=file]")].filter((i) =>
+        /image/.test(i.accept || "")
+      );
+      for (const inp of inputs) {
+        let a = inp;
+        let text = "";
+        for (let k = 0; k < 6 && a; k++) {
+          a = a.parentElement;
+          if (a) text = (a.textContent || "").replace(/\s+/g, " ");
+          if (text.includes("拖拽文件到这里")) return inp;
+        }
       }
-    }
-    return null;
+      return null;
+    };
+    return search(scope) || (scope !== document ? search(document) : null);
   });
   const inputEl = inputHandle.asElement();
-  if (!inputEl) throw new Error("未找到封面上传拖拽区的 file input");
+  if (!inputEl) {
+    throw new Error(`未找到抖音${slotLabel}上传拖拽区的 file input`);
+  }
   await inputEl.uploadFile(path.resolve(coverPath));
-  console.log("[dy] 封面文件已注入上传区:", coverPath);
+  console.log(`[dy] ${slotLabel}文件已注入上传区:`, coverPath);
 
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(uploadPreviewWaitMs);
   const done = await page.evaluate(() => {
-    const norm = (t) => String(t).replace(/\s+/g, "").trim();
+    const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
     const modal = document.querySelector(".dy-creator-content-modal-wrap");
     if (!modal) return false;
     const b = [...modal.querySelectorAll("button,[role='button']")].find(
-      (x) => x.getBoundingClientRect().width > 0 && !x.disabled && norm(x.textContent) === "完成"
+      (x) =>
+        x.getBoundingClientRect().width > 0 &&
+        !x.disabled &&
+        norm(x.textContent) === "完成"
     );
     if (!b) return false;
     b.click();
     return true;
   });
-  if (!done) throw new Error("封面弹窗内未找到「完成」按钮");
-  await page.waitForTimeout(2500);
+  if (!done) {
+    throw new Error(`抖音${slotLabel}弹窗内未找到「完成」按钮`);
+  }
+  await page.waitForTimeout(afterDoneWaitMs);
 
-  // 「设置横封面获更多流量」引导弹窗 →「暂不设置」；横封面会基于竖封面自动生成
+  // 「设置横封面获更多流量」等伴随引导弹窗 → 点「暂不设置」（由我们按槽位分别设置）
   await page.evaluate(() => {
-    const norm = (t) => String(t).replace(/\s+/g, "").trim();
+    const norm = (t) => String(t || "").replace(/\s+/g, "").trim();
     const b = [...document.querySelectorAll("button,[role='button']")].find(
-      (x) => x.getBoundingClientRect().width > 0 && norm(x.textContent) === "暂不设置"
+      (x) =>
+        x.getBoundingClientRect().width > 0 && norm(x.textContent) === "暂不设置"
     );
     if (b) b.click();
   });
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(afterSkipPromptWaitMs);
 
-  // 校验封面已设置：槽位 img src 相对设置前变化，且新 src 在抖音 CDN 域名下
-  //（「编辑封面」是 hover 蒙层文案，innerText 不可见，不能作为校验信号；
-  // 探针 v3 实证上传落定后槽位 img src 来自 *-creator-media-private.douyin.com）
-  await page.waitForFunction(
-    (prevSrcs) => {
-      for (const e of document.querySelectorAll('[class*="cover"],[class*="Cover"]')) {
-        const r = e.getBoundingClientRect();
-        if (r.width < 50 || r.height < 50 || r.width > 400) continue;
-        const img = e.querySelector("img");
-        if (!img || !img.src) continue;
-        if (/douyin/.test(img.src) && !prevSrcs.includes(img.src)) return true;
-      }
-      return false;
-    },
-    { timeout: 20000 },
-    slotSrcsBefore
-  ).catch(() => {
-    throw new Error(
-      `抖音封面设置后槽位图片未变化（设置前 src: ${JSON.stringify(
-        slotSrcsBefore.map((s) => s.slice(0, 80))
-      )}）`
-    );
-  });
-  console.log("[dy] 自定义封面已设置并校验通过（槽位 src 变化且为抖音 CDN 图）");
+  // 校验封面已设置：当前槽位 img src 相对设置前变化，或出现新的抖音 CDN 封面图
+  await page
+    .waitForFunction(
+      (s, prevSlotSrc, prevAllSrcs) => {
+        if (s && s.source === "coverControl") {
+          const controls = [
+            ...document.querySelectorAll("[class*='coverControl']"),
+          ];
+          const ctrl = controls[s.index];
+          const box = ctrl
+            ? ctrl.querySelector("[class*='cover-']") || ctrl
+            : null;
+          const img = box ? box.querySelector("img") : null;
+          if (
+            img &&
+            img.src &&
+            /douyin/.test(img.src) &&
+            img.src !== prevSlotSrc
+          ) {
+            return true;
+          }
+        }
+        for (const e of document.querySelectorAll(
+          '[class*="cover"],[class*="Cover"]'
+        )) {
+          const r = e.getBoundingClientRect();
+          if (r.width < 50 || r.height < 50 || r.width > 400) continue;
+          const img = e.querySelector("img");
+          if (!img || !img.src) continue;
+          if (/douyin/.test(img.src) && !prevAllSrcs.includes(img.src)) {
+            return true;
+          }
+        }
+        return false;
+      },
+      { timeout: verifyTimeoutMs },
+      slot,
+      before.slotSrc,
+      before.allSrcs
+    )
+    .catch(() => {
+      throw new Error(
+        `抖音${slotLabel}设置后槽位图片未变化（设置前 src: ${JSON.stringify(
+          before.allSrcs.map((s) => s.slice(0, 80))
+        )}）`
+      );
+    });
+  console.log(`[dy] ${slotLabel}已设置并校验通过（槽位 src 变化且为抖音 CDN 图）`);
+}
+
+/**
+ * 上传抖音自定义封面（横竖双槽位自适应，修复 2026-12-25 横屏双裁 Bug）：
+ * - 横屏视频（slot[0] 为 横封面4:3）：先给 slot[0] 上传 4:3（1440×1080），再给 slot[1] 上传 3:4（1080×1440）
+ * - 竖屏视频（slot[0] 为 竖封面3:4）：先给 slot[0] 上传 3:4（1080×1440）；若有同目录 4:3 兄弟图且存在横槽位，再补传 4:3
+ * - 兜底（未识别到方向）：保持兼容只给 slot[0] 传 3:4（1080×1440）
+ * 所有槽位完成后统一等待 25s 异步落定。
+ */
+export async function uploadDyCustomCover(page, coverPath, opts = {}) {
+  if (!fs.existsSync(coverPath)) {
+    throw new Error(`封面文件不存在: ${coverPath}`);
+  }
+  const normalizeFn = opts.normalizeFn || normalizeCoverForUpload;
+  const settleMs = Number.isFinite(opts.settleMs) ? opts.settleMs : 25000;
+  const paths = resolveDyCoverPaths(coverPath);
+  const slots = await detectDyCoverSlots(page);
+  if (!slots.length) {
+    throw new Error("未找到「选择封面」入口（视频可能未就绪）");
+  }
+
+  const firstKind = slots[0].kind;
+  if (firstKind === "horizontal") {
+    const hSlot = slots[0];
+    const vSlot = slots.find((s) => s.kind === "vertical") || null;
+    if (paths.horizontalRaw !== coverPath) {
+      console.log(
+        `[dy] 检测到横屏视频(4:3槽位优先)，自动匹配 4:3 横封面: ${paths.horizontalRaw}`
+      );
+    } else if (!paths.hasDedicatedHorizontal) {
+      console.log(
+        "[dy] 检测到横屏视频(4:3槽位优先)，未找到同目录 4:3 封面，将主封面归一至 1440×1080"
+      );
+    }
+    const hNorm = await normalizeFn(paths.horizontalRaw, {
+      width: SHARE_COVER_TARGET_WIDTH,
+      height: SHARE_COVER_TARGET_HEIGHT,
+    });
+    await uploadSingleDyCoverSlot(page, hSlot, hNorm, opts);
+
+    if (vSlot) {
+      const vNorm = await normalizeFn(paths.verticalRaw, {
+        width: COVER_TARGET_WIDTH,
+        height: COVER_TARGET_HEIGHT,
+      });
+      await uploadSingleDyCoverSlot(page, vSlot, vNorm, opts);
+    }
+  } else if (firstKind === "vertical") {
+    const vSlot = slots[0];
+    const hSlot = slots.find((s) => s.kind === "horizontal") || null;
+    const vNorm = await normalizeFn(paths.verticalRaw, {
+      width: COVER_TARGET_WIDTH,
+      height: COVER_TARGET_HEIGHT,
+    });
+    await uploadSingleDyCoverSlot(page, vSlot, vNorm, opts);
+
+    if (hSlot && paths.hasDedicatedHorizontal) {
+      console.log(
+        `[dy] 竖屏视频检测到同目录 4:3 封面，同步补传横封面: ${paths.horizontalRaw}`
+      );
+      const hNorm = await normalizeFn(paths.horizontalRaw, {
+        width: SHARE_COVER_TARGET_WIDTH,
+        height: SHARE_COVER_TARGET_HEIGHT,
+      });
+      await uploadSingleDyCoverSlot(page, hSlot, hNorm, opts);
+    }
+  } else {
+    const vNorm = await normalizeFn(paths.verticalRaw, {
+      width: COVER_TARGET_WIDTH,
+      height: COVER_TARGET_HEIGHT,
+    });
+    await uploadSingleDyCoverSlot(page, slots[0], vNorm, opts);
+  }
 
   // 抖音把封面写入编辑态（暂存/恢复用）是异步落定的，无可观测信号：
   // 实证 校验通过后 2s 内「暂存离开」→ 恢复后封面丢失；35s 后暂存 → 封面完好。
   // 固定等待落定，宁可慢不可丢（封面是缩略图点击的命脉）。
-  await page.waitForTimeout(25000);
-  console.log("[dy] 封面落定等待完成（25s）");
+  if (settleMs > 0) {
+    await page.waitForTimeout(settleMs);
+    console.log(`[dy] 封面落定等待完成（${Math.round(settleMs / 1000)}s）`);
+  }
 }
 
 async function selectDyCreativeStatement(page, data) {
